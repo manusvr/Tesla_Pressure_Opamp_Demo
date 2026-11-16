@@ -129,7 +129,7 @@ int main(void)
     {
       scan_take(&frame);
       mapping_frame_to_taxels(&frame, sensor_values);
-      output_sensor_data(sensor_values);
+      output_sensor_data(sensor_values, &frame);
     }
 
     if (HAL_GetTick() - led_last >= 500U)    

@@ -19,7 +19,7 @@
  *        3      |    558   |   0.450 V
  *        4      |    252   |   0.203 Vcant we do it fast
  */
-#define OUTPUT_SENSITIVITY  1
+#define OUTPUT_SENSITIVITY  2
 
 /* Tare: zero point per taxel, set at start-up and when the hand is at rest.
  * At rest = below TARE_QUIET_LEVEL and not moving more than TARE_STABLE_BAND, for TARE_QUIET_MS. */
@@ -39,6 +39,11 @@
 /* CAL scale factors: at start-up measure the real drive of every DAC scale
  * with the CAL resistor, so a scale switch gives no jump in the output. */
 #define CAL_SCALE_ENABLE    1       /* 1: measured drive, 0: nominal from the DAC codes */
+
+/* Diagnostic line after every values line, for the Tests tab of tools/pressure_visualizer.html:
+ * "#d" + frame counter, DAC scale per row, null and CAL per TIA, raw per cell, drive per scale (~300 bytes).
+ * Other readers of the USB line must skip lines that start with '#'. */
+#define OUTPUT_DIAG         1      /* 1: on, 0: off */
 
 /* Glove wiring case (hardware plan section 5): how the Loomia breakout is plugged into P2.
  * The taxel order of the output is the same in every case (taxel 0 = A1 ... 28 = H8).

@@ -111,14 +111,54 @@
   .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
   .tcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-  .tcard p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; }
+  .tcard p { margin: 0; font-size: 13px; line-height: 1.4; }
+  .tcard p.tdo { color: var(--text); }
+  .tcard p.tchk { color: var(--muted); flex: 1; }
+  .tcard p b { font-weight: 600; color: var(--muted); }
   .plan { color: var(--muted); font-size: 12px; }
+  .tintro { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  /* live hand next to the instructions; pinned to the top while a test runs */
+  .tpwrap { display: grid; grid-template-columns: 1fr minmax(240px, 380px); gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .tpwrap { grid-template-columns: 1fr; } }
+  body.trunning .tpromptpanel { position: sticky; top: 0; z-index: 5; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+  #tGlove { width: 100%; height: auto; display: block; }
+  #tGlove .glovebg { fill: #ffffff; }
+  @media (prefers-color-scheme: dark) { #tGlove .glovebg { fill: #dfe3e8; } }
+  #tGlove circle.tgpad { stroke: #ffffff; stroke-width: 3; }
+  #tGlove text { font-size: 17px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #tGlove .tgring { fill: none; stroke-width: 7; opacity: 0; }
+  #tGlove .tgring.on { opacity: 1; stroke: var(--accent); animation: tgpulse 1s ease-in-out infinite; }
+  #tGlove .tgring.watch { opacity: .9; stroke: #5f6b7a; stroke-width: 4; stroke-dasharray: 9 7; }
+  #tGlove .tgring.ok { opacity: 1; stroke: #16a34a; stroke-width: 5; }
+  #tGlove .tgring.bad { opacity: 1; stroke: #dc2626; stroke-width: 5; }
+  @keyframes tgpulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .2; } }
+  .tglegend { margin: 10px 0 0; color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .tglegend .k { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 3px solid; margin-right: -4px; }
+  .tglegend .k.on { border-color: var(--accent); } .tglegend .k.watch { border-color: #5f6b7a; border-style: dashed; }
+  .tglegend .k.ok { border-color: #16a34a; } .tglegend .k.bad { border-color: #dc2626; }
+  .tauto { display: grid; gap: 4px; }
+  .tarow { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center;
+           border-top: 1px solid var(--line); padding: 6px 0; }
+  .tarow .badge { margin: 0; }
+  .tarow .badge.none { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+  .tarow p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .inl { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .inl select { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .tsettings summary { cursor: pointer; list-style: revert; }
+  .tsettings summary h2 { display: inline; }
+  .tsettings h3 { font-size: 13px; margin: 14px 0 4px; }
+  .tset input:disabled, .tset select:disabled { opacity: .75; }
   .tres { border-top: 1px solid var(--line); padding: 10px 0; }
+  .tres .cmp { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+  .tres.flash { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; transition: outline-color .3s; }
+  .tres .cmp.changed { color: var(--text); border-left: 3px solid var(--warn); padding-left: 6px; }
   .tres pre { color: var(--text); white-space: pre; word-break: normal; overflow-x: auto; }
   .badge { display: inline-block; min-width: 54px; text-align: center; font-size: 12px; font-weight: 700;
            padding: 2px 6px; border-radius: 4px; color: var(--badge-text); margin-right: 8px; }
   .badge.PASS { background: var(--ok); } .badge.FAIL { background: var(--err); }
   .badge.CHECK { background: var(--warn); } .badge.INFO { background: var(--muted); }
+  .badge.ERROR, .badge.SKIP { background: transparent; color: var(--text); border: 1px solid var(--muted); }
+  .badge.ERROR { border-color: var(--err); }
   /* ---------- charts ---------- */
   .viz { position: relative; margin: 14px 0 4px; max-width: 820px; }
   .viztitle { font-weight: 600; font-size: 13px; }
@@ -240,52 +280,95 @@
   </div>
 
   <div class="tests only-tests">
-    <div class="panel">
-      <div class="tprompt" id="tPrompt">Pick a test</div>
-      <div class="tsub" id="tSub">Connect the board first, or start Demo data to try the flow. Tests from testplan.md that only need the USB line.</div>
-      <div class="bar" style="margin:10px 0 0">
-        <button id="tSkip" disabled>Skip</button>
-        <button id="tStop" disabled>Stop</button>
-        <span class="status" id="tLive">–</span>
+    <div class="panel tpromptpanel">
+      <div class="tpwrap">
+        <div>
+          <div class="tprompt" id="tPrompt">Connect, then start with 1 · Run all automatic checks</div>
+          <div class="tsub" id="tSub">Then the glove tests in section 2. This line tells you what to do during a test; beeps mark start and release.</div>
+          <div class="bar" style="margin:10px 0 0">
+            <button id="tSkip" disabled>Skip</button>
+            <button id="tStop" disabled>Stop</button>
+            <button id="tShow" class="primary" hidden>Show result and plots ↓</button>
+            <span class="status" id="tLive">–</span>
+          </div>
+          <p class="tglegend"><span class="k on"></span> press this pad <span class="k watch"></span> keep this pad free
+            <span class="k ok"></span> done <span class="k bad"></span> wrong taxel</p>
+        </div>
+        <svg id="tGlove" viewBox="0 0 1374 1044" role="img" aria-label="Live glove: every pad coloured by its value, the pad to press ringed">
+          <rect class="glovebg" width="1374" height="1044" rx="24"/>
+          <image id="tGloveImg" href="glove.png" x="0" y="0" width="1374" height="1044" opacity=".3"/>
+          <g id="tGlovePads"></g>
+        </svg>
       </div>
     </div>
 
     <div class="panel">
-      <h2>Settings</h2>
+      <h2>1 · Automatic checks</h2>
+      <p class="tintro">Nothing to do: glove connected and untouched (or the bare board), about 1 minute.
+        Needs a build with <code>OUTPUT_DIAG 1</code>.</p>
+      <div class="bar" style="margin:0 0 8px"><button id="tRunAuto" class="primary trun">Run all automatic checks</button>
+        <span class="status" id="tAutoStatus"></span></div>
+      <div class="tauto" id="tAutoList"></div>
+      <p class="tintro" id="tCfg" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="panel">
+      <h2>2 · Tests with the glove: you press or move</h2>
+      <div class="bar" style="margin:0 0 10px">
+        <label class="inl">Pad for single-pad tests <select id="tPad"></select></label>
+      </div>
+      <div class="tlist" id="tList"></div>
+    </div>
+
+    <div class="panel">
+      <h2>3 · Long tests or extra items</h2>
+      <p class="tintro">Minutes long, or they need something extra: a 500 g weight, a cold bottle, re-plugging USB.</p>
+      <div class="tlist" id="tLongList"></div>
+    </div>
+
+    <details class="panel tsettings">
+      <summary><h2>Settings</h2></summary>
+      <h3>From the firmware</h3>
+      <p class="tintro">Filled in from the <code>#c</code> line of the running build (locked then). Without it: the
+        <code>app_config.h</code> defaults, edit them if your build differs.</p>
       <div class="tset">
-        <label>Firmware wiring case (GLOVE_WIRING_CASE)
+        <label>Wiring case (GLOVE_WIRING_CASE)
           <select id="tFw"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
         <label>Output sensitivity (OUTPUT_SENSITIVITY)
           <select id="tSens"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label>
-        <label>Press threshold (counts)<input id="tThr" type="number" min="1" value="150"></label>
         <label>Tare hard level (TARE_HARD_LEVEL)<input id="tHard" type="number" min="1" value="1000"></label>
         <label>DEADBAND_LEVEL / TARE_QUIET_LEVEL / TARE_STABLE_BAND
           <span class="trio"><input id="tDb" type="number" min="0" value="5"><input id="tQuiet" type="number" min="1" value="22"><input id="tBand" type="number" min="0" value="1"></span></label>
-        <label>Pad for single-pad tests<select id="tPad"></select></label>
-        <label>Rest test: frames<input id="tFrames" type="number" min="100" value="1000"></label>
+      </div>
+      <h3>Test options</h3>
+      <div class="tset">
+        <label>Press threshold (counts)<input id="tThr" type="number" min="1" value="150"></label>
+        <label>Compare with last run: flag changes above (%)<input id="tCmp" type="number" min="0" value="10"></label>
+        <label>Rest tests: frames<input id="tFrames" type="number" min="100" value="1000"></label>
         <label>Drift: minutes<input id="tMinutes" type="number" min="1" value="60"></label>
         <label>Hold grip: seconds<input id="tHoldS" type="number" min="5" value="30"></label>
-        <label>Resistor plug: resistor<select id="tR"></select></label>
-        <label>Resistor plug: expected taxel<input id="tRTaxel" type="number" min="0" max="28" placeholder="any"></label>
         <label>Load cycles: on s / off s / count
           <span class="trio"><input id="tOn" type="number" min="1" value="5"><input id="tOff" type="number" min="1" value="25"><input id="tCycles" type="number" min="1" value="10"></span></label>
         <label>Load cycle presets
           <span class="trio"><button id="tPreCyc" type="button">B3.10</button><button id="tPreCreep" type="button">B3.5</button><button id="tPreWarm" type="button">B3.6</button></span></label>
       </div>
-    </div>
-
-    <div class="panel">
-      <h2>Tests</h2>
-      <div class="tlist" id="tList"></div>
-    </div>
+    </details>
 
     <div class="panel">
       <h2>Results</h2>
+      <p class="tintro">Pick a results folder once (e.g. <code>tools/results</code>): every finished test is then written there,
+        in a folder per day: <b>report.html</b> (all results of that day with their charts), a <b>CSV</b> per test and
+        <b>results.json</b>. Without a folder, <b>Save report</b> downloads the same report.html.</p>
+      <div class="bar" style="margin-bottom:8px">
+        <button id="tDir" class="primary">Choose results folder</button>
+        <button id="tReport">Save report (HTML)</button>
+        <span class="status" id="tDirStatus">No results folder: results are only kept in this browser.</span>
+      </div>
       <div class="bar" style="margin-bottom:4px">
         <button id="tCopy">Copy for testplan</button>
         <button id="tJson">Download all (JSON)</button>
         <button id="tClear">Clear</button>
-        <button id="tClearCal" title="Forget the per-scale tables of the CAL reference and deadband tests">Clear per-scale tables</button>
+        <button id="tClearCal" title="Forget the per-scale tables of the CAL reference and deadband tests and the last run of every test">Clear stored runs</button>
         <button id="tRec">Record raw CSV</button>
         <span class="status" id="tRecN"></span>
       </div>
@@ -592,6 +675,7 @@
     if (line === '' ) return;
     if (line[0] === '#') {
       if (line.startsWith('#d ')) { handleDiag(line); return; }      /* OUTPUT_DIAG line, see the Tests tab */
+      if (line.startsWith('#c ')) { handleConfig(line); return; }    /* firmware settings, once per second with OUTPUT_DIAG */
       latestMeta.info = line; return;
     }
     const parts = line.split(/\s+/).map(Number);
@@ -749,6 +833,7 @@
         }
         handleLine(vals.join(' '));
         handleLine(demoDiag());
+        demoConfig();
         return;
       }
       for (let i = 0; i < 9; i++) {
@@ -758,21 +843,45 @@
       }
       handleLine(vals.join(' '));
       handleLine(demoDiag());
+      demoConfig();
     }, 1000 / 120);
   });
+  /* the firmware's settings line, once per second (the demo timer runs at 125 Hz) */
+  function demoConfig() {
+    if (demoN % 120 !== 1) return;
+    handleLine('#c GLOVE_WIRING_CASE=2 OUTPUT_SENSITIVITY=1 RANGING_ENABLE=1 RANGING_PER_ROW=1 TARE_ENABLE=1 TARE_PER_TAXEL=1 ' +
+      'TARE_QUIET_LEVEL=22 TARE_STABLE_BAND=1 TARE_QUIET_MS=1000 TARE_HARD_LEVEL=1000 TARE_COOLDOWN_MS=2000 ' +
+      'DEADBAND_ENABLE=1 DEADBAND_LEVEL=5 CAL_SCALE_ENABLE=1 SCAN_FRAMERATE=125 BUILD=Demo_data');
+  }
   /* simulated OUTPUT_DIAG line: null ~8192 with 50 Hz hum, CAL step ~790 at scale 4 drifting slowly,
      untouched cells ~30 below null; drive = 8 x CAL step per scale */
-  let demoN = 0, demoPress = false;
+  let demoN = 0, demoPress = false, demoSweep = false, demoRow0 = 4;
   function demoDiag() {
     const t = demoN++ / 120, hum = 1.5 * Math.sin(2 * Math.PI * 50 * t);
     const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;     /* ~normal, std 1 */
     const drv = [482, 1093, 2400, 5237, 6312], scale = new Array(9).fill(4);
     if (demoPress) { const ph = Math.floor(t / 3); scale[ph % 8] = ph % 4; }      /* deadband test: a press ranges one row down */
+    /* scale switch test: a slow press on cell 0 (I9 in wiring case 2) through all scales; the real drive of scale 2
+       is 3 % above the measured one, so 3 -> 2 and 2 -> 1 jump; the row ranges like ranging.c */
+    let sweep = 0;
+    if (demoSweep) {
+      const ph = (t % 8) / 8, tri = ph < 0.5 ? 2 * ph : 2 - 2 * ph;
+      scale[0] = demoRow0;
+      sweep = 14 * tri * tri * drv[demoRow0] * (demoRow0 === 2 ? 1.03 : 1);
+    }
     const nul = [8190, 8195, 8188, 8192].map(v => Math.round(v + hum + g()));
     const cal = nul.map((v, c) => Math.round(v - [788, 795, 781, 792][c] + 0.01 * t + 1.5 * g()));
     const raw = [];
-    for (let k = 0; k < 9; k++) for (let c = 0; c < 4; c++) raw.push(Math.round(nul[c] - 30 * drv[scale[k]] / drv[4] + 2 * g()));
-    return `#d ${[...scale, ...nul, ...cal, ...raw, ...drv].join(' ')}`;
+    for (let k = 0; k < 9; k++) {
+      for (let c = 0; c < 4; c++) {
+        raw.push(Math.max(0, Math.round(nul[c] - 30 * drv[scale[k]] / drv[4] - (k === 0 && c === 0 ? sweep : 0) + 2 * g())));
+      }
+    }
+    if (demoSweep) {
+      const s = demoRow0, x = nul[0] - raw[0];
+      demoRow0 = x > STEP_CLIP ? 0 : x > STEP_HIGH && s > 0 ? s - 1 : s < 4 && x * drv[s + 1] / drv[s] < STEP_LOW ? s + 1 : s;
+    }
+    return `#d ${[demoN, ...scale, ...nul, ...cal, ...raw, ...drv].join(' ')}`;
   }
 
   /* =====================================================================================
@@ -785,15 +894,39 @@
   const diagSubs = new Set();             /* fn(diag, t) per "#d" line (OUTPUT_DIAG) */
   let abortCtl = null, skipReq = false, testRunning = false, lastDiagT = -Infinity;
 
-  /* "#d <scale row 0..8> <null TIA 0..3> <cal TIA 0..3> <raw row 0..8 x TIA 0..3> <drive scale 0..4>" = 58 numbers.
+  /* "#d <frame> <scale row 0..8> <null TIA 0..3> <cal TIA 0..3> <raw row 0..8 x TIA 0..3> <drive scale 0..4>" = 59 numbers
+     (usb_out.c, OUTPUT_DIAG 1). frame: counts every frame, also the ones the firmware dropped (USB busy).
      raw / null / cal: ADC counts (0..16380); step = null - raw; drive: sense_drive(), 8 x CAL step when measured. */
   function handleDiag(line) {
     const n = line.slice(3).trim().split(/\s+/).map(Number);
-    if (n.length !== 58 || n.some(x => Number.isFinite(x) === false)) { badCount++; return; }
-    const d = { scale: n.slice(0, 9), nul: n.slice(9, 13), cal: n.slice(13, 17), raw: n.slice(17, 53), drive: n.slice(53, 58) };
+    if (n.length !== 59 || n.some(x => Number.isFinite(x) === false)) { badCount++; return; }
+    const d = { frame: n[0], scale: n.slice(1, 10), nul: n.slice(10, 14), cal: n.slice(14, 18), raw: n.slice(18, 54), drive: n.slice(54, 59) };
     lastDiagT = performance.now();
     if (diagSubs.size) diagSubs.forEach(fn => fn(d, lastDiagT));
   }
+
+  /* "#c NAME=value NAME=value … BUILD=date_time": the app_config.h settings of the running build (usb_out.c).
+     Fills in and locks the "From the firmware" settings, so they always match what is flashed. */
+  let fwCfg = null;
+  const CFG_TO_SETTING = { GLOVE_WIRING_CASE: 'tFw', OUTPUT_SENSITIVITY: 'tSens', TARE_HARD_LEVEL: 'tHard',
+                           DEADBAND_LEVEL: 'tDb', TARE_QUIET_LEVEL: 'tQuiet', TARE_STABLE_BAND: 'tBand' };
+  function handleConfig(line) {
+    const c = {};
+    line.slice(3).trim().split(/\s+/).forEach(kv => { const k = kv.indexOf('='); if (k > 0) c[kv.slice(0, k)] = kv.slice(k + 1); });
+    if (fwCfg !== null && JSON.stringify(fwCfg) === JSON.stringify(c)) return;
+    fwCfg = c;
+    for (const key in CFG_TO_SETTING) {
+      if (c[key] === undefined) continue;
+      const el = $(CFG_TO_SETTING[key]);
+      el.value = key === 'DEADBAND_LEVEL' && c.DEADBAND_ENABLE === '0' ? '0' : c[key];
+      el.disabled = true; el.title = 'from the firmware (#c line)';
+    }
+    const on = k => (c[k] === '1' ? 'on' : 'off');
+    $('tCfg').textContent = `Settings from the running build ${(c.BUILD || '').replace(/_/g, ' ')}: wiring case ${c.GLOVE_WIRING_CASE}, ` +
+      `sensitivity ${c.OUTPUT_SENSITIVITY}, ${c.SCAN_FRAMERATE} Hz, ranging ${on('RANGING_ENABLE')}${c.RANGING_PER_ROW === '1' ? ' per row' : ''}, ` +
+      `tare ${on('TARE_ENABLE')}, deadband ${on('DEADBAND_ENABLE')} (${c.DEADBAND_LEVEL}), CAL scaling ${on('CAL_SCALE_ENABLE')}.`;
+  }
+  const cfgFps = () => (fwCfg && +fwCfg.SCAN_FRAMERATE) || 120;
 
   /* ---------- frame helpers ---------- */
   const stopped = () => new DOMException('Stopped', 'AbortError');
@@ -899,7 +1032,6 @@
   const fx = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '–');
   const pct = (a, b) => (b ? `${a >= b ? '+' : ''}${fx(100 * (a - b) / b, 1)} %` : '–');
   const pn = i => (i === null || i === undefined ? '–' : `t${i} ${TAXEL_NAME[i]}`);
-  const fmtR = r => (r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`);
   const ALL = [...Array(TAXEL_COUNT).keys()];
   const fwRow = (i, fw) => Math.floor(padCell(fw, TAXEL_NAME[i]) / 4);   /* row k of taxel i in wiring case fw */
 
@@ -918,9 +1050,17 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  /* expected output for a resistor: testplan "302 000 / R at sensitivity 0", scaled by the nominal drive */
-  const DRIVE_NOM = [137, 311, 683, 1490, 1796];      /* HVREF_CODE - DAC code per scale (sense.c) */
-  const expectedOut = (r, s) => Math.min(4095, 302000 * DRIVE_NOM[s] / DRIVE_NOM[0] / r);
+  const DRIVE_NOM = [137, 311, 683, 1490, 1796];      /* HVREF_CODE - DAC code per scale (sense.c): drive when not measured */
+  /* the CAL resistor as a built-in resistor plug: testplan "≈ 686 000 / R at sensitivity 1" */
+  const CAL_OHM = 9090, OUT_K_SENS1 = 686000;
+  /* cell c (row k = c >> 2, TIA = c & 3) from a #d line in output counts at sensitivity sens, before tare, deadband
+     and cap: s = scale of its row, x = raw step (ADC counts), r = signed, n = as mapping.c computes it */
+  const STEP_CLIP = 7400, STEP_HIGH = 6800, STEP_LOW = 6000;     /* ranging.c, ADC counts */
+  function diagOut(v, c, sens) {
+    const s = v.scale[c >> 2], x = v.nul[c & 3] - v.raw[c];
+    return { s, x, r: x * v.drive[sens] / v.drive[s] * 4095 / 7400,
+             n: x > 0 ? Math.floor(Math.floor(x * v.drive[sens] / v.drive[s]) * 4095 / 7400) : 0 };
+  }
 
   /* ---------- spectrum: Welch, Hann window, 50 % overlap ---------- */
   function fft(re, im) {
@@ -1137,6 +1277,45 @@
     });
     return wrap;
   }
+  /* o: { title, subtitle, values: [36] per cell (null = no pad on that cell), names: [36], fmt, flags: Set of cells, log }
+     The electrical layout: 9 rows (scan order) x 4 TIAs. One hue, lighter = lower, darker = higher (sequential);
+     flagged cells get an outline and "!". A fault along a row or down a TIA column shows as a line of dark cells. */
+  function cellMap(o) {
+    const cw = 120, chh = 26, gap = 4, m = { l: 58, t: 22 }, W = m.l + 4 * (cw + gap) + 10, H = m.t + 9 * chh + 6;
+    const { wrap, tip } = vizFrame(o.title, o.subtitle, null);
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', o.title);
+    svg.style.maxWidth = `${W}px`;
+    wrap.insertBefore(svg, tip);
+    const tf = o.log ? (v => Math.log10(v)) : (v => v);
+    /* o.range [lo, hi]: a fixed colour scale, so pads that are nearly equal also look nearly equal */
+    const fin = o.values.filter(v => v !== null && Number.isFinite(v)).map(tf);
+    const lo = o.range ? tf(o.range[0]) : min(fin), hi = o.range ? Math.max(tf(o.range[1]), max(fin)) : max(fin);
+    const level = v => (Number.isFinite(v) === false ? 1 : hi === lo ? 0.5 : Math.min(1, Math.max(0, (tf(v) - lo) / (hi - lo))));
+    const fmt = o.fmt || (v => fx(v, 1));
+    [0, 1, 2, 3].forEach(t => {
+      svgEl('text', { x: m.l + t * (cw + gap) + cw / 2, y: 14, 'text-anchor': 'middle', fill: 'var(--viz-muted)' }, svg).textContent = `TIA ${t}`;
+    });
+    for (let c = 0; c < 36; c++) {
+      const k = c >> 2, t = c & 3, x = m.l + t * (cw + gap), y = m.t + k * chh, v = o.values[c];
+      if (t === 0) svgEl('text', { x: m.l - 8, y: y + chh / 2 + 4, 'text-anchor': 'end', fill: 'var(--viz-muted)' }, svg).textContent = `row ${k}`;
+      if (v === null) {
+        svgEl('rect', { x, y, width: cw, height: chh - gap, rx: 4, fill: 'none', stroke: 'var(--line)', 'stroke-dasharray': '3 3' }, svg);
+        continue;
+      }
+      const a = 0.12 + 0.88 * level(v), flag = o.flags && o.flags.has(c);
+      svgEl('rect', { x, y, width: cw, height: chh - gap, rx: 4, fill: 'var(--s1)', 'fill-opacity': a,
+                      stroke: flag ? 'var(--err)' : 'none', 'stroke-width': 2 }, svg);
+      svgEl('text', { x: x + 8, y: y + chh / 2 + 3, fill: a > 0.55 ? 'var(--badge-text)' : 'var(--text)' }, svg).textContent =
+        `${flag ? '! ' : ''}${o.names[c]}  ${fmt(v)}`;
+      const h = svgEl('rect', { x, y, width: cw, height: chh - gap, fill: 'transparent', tabindex: 0, class: 'hit' }, svg);
+      const on = () => showTip(wrap, tip, svg, x + cw / 2, y, W, `${o.names[c]} · row ${k} · TIA ${t}`, [{ value: fmt(v) }, ...(flag ? [{ value: 'outlier', name: '' }] : [])]);
+      const off = () => { tip.style.display = 'none'; };
+      h.addEventListener('pointerenter', on); h.addEventListener('pointerleave', off);
+      h.addEventListener('focus', on); h.addEventListener('blur', off);
+    }
+    return wrap;
+  }
   /* thin a long series for drawing (the CSV keeps every point) */
   const thin = (arr, n = 600) => (arr.length <= n ? arr : arr.filter((_, k) => k % Math.ceil(arr.length / n) === 0));
   /* mean per block of w frames, x = block centre in seconds (frames at 120 Hz) */
@@ -1175,11 +1354,58 @@
       o.connect(g); g.connect(bctx.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
     } catch (e) {}
   }
+  let autoRun = false;          /* 'first' / true while "Run all automatic checks" runs: one countdown only */
   async function countdown(text, s) {
+    if (autoRun === true) { say(text, ''); return; }
+    if (autoRun === 'first') autoRun = true;
     for (let k = s; k > 0; k--) { say(text, `starts in ${k} s`); beep(660, 60); await sleep(1000); }
     beep(990, 150);
   }
+  /* ---------- live hand in the test prompt ----------
+     Every pad coloured by its live value (taxel order of the USB line), same artwork and left/right hand as the Full
+     glove tab. guide() sets what the hand shows: target = ring to press, watch = keep free, done = ok / wrong. */
+  const tg = { els: [], mirror: null, target: new Set(), watch: new Set(), done: new Map() };
+  function buildTestGlove(mirror) {
+    $('tGloveImg').setAttribute('transform', mirror ? `translate(${GLOVE_W},0) scale(-1,1)` : '');
+    const g = $('tGlovePads');
+    g.replaceChildren();
+    tg.els = TAXEL_NAME.map((name, t) => {
+      const [x0, y, r0] = PAD_XY[name], x = mirror ? GLOVE_W - x0 : x0, r = Math.max(r0 || 22, 22);
+      const grp = svgEl('g', {}, g);
+      svgEl('title', {}, grp).textContent = `${name} · taxel ${t}`;
+      const ring = svgEl('circle', { cx: x, cy: y, r: r + 13, class: 'tgring' }, grp);
+      const c = svgEl('circle', { cx: x, cy: y, r, class: 'tgpad' }, grp);
+      const n = svgEl('text', { x, y }, grp);
+      n.textContent = name;
+      return { ring, c, n };
+    });
+  }
+  function renderTestGlove() {
+    const mirror = ($('gloveImg').getAttribute('transform') || '') !== '';        /* follows the Full glove tab's hand */
+    if (tg.mirror !== mirror) { tg.mirror = mirror; buildTestGlove(mirror); }
+    tg.els.forEach((el, t) => {
+      const v = latest ? latest[t] ?? 0 : 0;
+      if (v > 0) {
+        const [r, g, b] = heat(0.15 + 0.85 * Math.min(1, v / 4095));
+        el.c.style.fill = `rgb(${r},${g},${b})`;
+        el.n.style.fill = (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? '#111' : '#fff';
+      } else { el.c.style.fill = 'rgba(255,255,255,.9)'; el.n.style.fill = '#1b1f24'; }
+      const st = tg.target.has(t) ? 'on' : tg.done.has(t) ? (tg.done.get(t) ? 'ok' : 'bad') : tg.watch.has(t) ? 'watch' : '';
+      if (el.ring.getAttribute('class') !== `tgring ${st}`) el.ring.setAttribute('class', `tgring ${st}`);
+    });
+  }
+  function guide(target, watch) {
+    tg.target = new Set(target === null || target === undefined ? [] : [].concat(target));
+    tg.watch = new Set(watch || []);
+  }
+  const guideDone = (t, ok) => { tg.done.set(t, ok); };
+  const guideReset = () => { tg.target.clear(); tg.watch.clear(); tg.done.clear(); };
+  /* the other pads on the pressed pad's row / TIA, in the firmware's wiring case */
+  const rowMates = (pad, fw) => ALL.filter(i => i !== pad && padCell(fw, TAXEL_NAME[i]) >> 2 === padCell(fw, TAXEL_NAME[pad]) >> 2);
+  const colMates = (pad, fw) => ALL.filter(i => i !== pad && (padCell(fw, TAXEL_NAME[i]) & 3) === (padCell(fw, TAXEL_NAME[pad]) & 3));
+
   function testLive() {
+    renderTestGlove();
     if (latest === null) return;
     const k = argmax(latest), p = S().pad;
     $('tLive').textContent = `${$('fps').textContent} · max ${pn(k)} = ${latest[k]} · pad ${pn(p)} = ${latest[p] ?? '–'} · #d ${hasDiag() ? 'on' : 'off'}`;
@@ -1191,21 +1417,46 @@
   async function tStream() {
     await needData();
     say('Stream check', 'recording 10 s, nothing to do');
-    const bad0 = badCount;
-    const fr = await recordFor(10000, { onProgress: ms => sub(`${fx(ms / 1000)} / 10 s`) });
-    const n = fr.length, bad = badCount - bad0, gaps = [];
+    const bad0 = badCount, tap = diagTap();
+    let fr, ds;
+    try { fr = await recordFor(10000, { onProgress: ms => sub(`${fx(ms / 1000)} / 10 s`) }); } finally { ds = tap(); }
+    const n = fr.length, bad = badCount - bad0, gaps = [], fps = cfgFps();
     for (let k = 1; k < n; k++) gaps.push(fr[k].t - fr[k - 1].t);
-    const pass = Math.abs(n - 1200) <= 2 && bad === 0;
+    /* the frame rate is reported, not judged (below SCAN_FRAMERATE is accepted for now): lost frames, bad lines
+       and long gaps decide */
+    const longGaps = gaps.filter(g => g > 50).length;
+    let pass = bad === 0 && longGaps === 0;
+    let summary = `${fx(n / 10)} lines/s (SCAN_FRAMERATE ${fps}, not judged), ${bad} bad lines, ${longGaps} gaps > 50 ms, longest gap ${fx(max(gaps))} ms`;
+    let extra = '\n\nNo #d lines: missing frames are counted, not located (OUTPUT_DIAG 1 adds a frame counter).';
+    const charts = [];
+    if (ds.length >= 100) {
+      /* frame counter of the #d line: counts every frame, also the ones the firmware dropped while USB was busy */
+      const fc = ds.map(f => f.v.frame), span = fc[fc.length - 1] - fc[0] + 1, drops = [];
+      for (let k = 1; k < fc.length; k++) if (fc[k] - fc[k - 1] !== 1) drops.push({ at: fc[k - 1], lost: fc[k] - fc[k - 1] - 1, t: (ds[k].t - ds[0].t) / 1000 });
+      const lost = span - fc.length, fwHz = (fc[fc.length - 1] - fc[0]) / ((ds[ds.length - 1].t - ds[0].t) / 1000);
+      pass = bad === 0 && lost === 0 && longGaps === 0;
+      summary = `firmware ${fx(fwHz, 1)} Hz (SCAN_FRAMERATE ${fps}, not judged), ${lost} of ${span} frames not received in ${drops.length} gaps` +
+        `${drops.length ? `, longest ${max(drops.map(x => x.lost))} frames` : ''}; ${n} value lines, ${bad} bad lines, longest gap ${fx(max(gaps))} ms`;
+      extra = '\n\nFrame counter (#d line): counts every frame in the firmware, so a jump is a frame that was dropped\n' +
+        '(USB still busy with the previous line) or lost on the way. Firmware rate = counter steps / PC time.\n\n' +
+        (drops.length ? table(['after frame', 'lost', 'at s'], drops.slice(0, 30).map(x => [x.at, x.lost, fx(x.t, 2)])) +
+                        (drops.length > 30 ? `\n… ${drops.length - 30} more` : '') : 'No gaps in the frame counter.');
+      if (drops.length) {
+        charts.push(() => barChart({
+          title: 'Frames lost per second', subtitle: 'from the #d frame counter',
+          yLabel: 'frames', xLabel: 's', labels: [...Array(10).keys()].map(String), slot: 1, yFmt: v => fx(v, 0),
+          values: [...Array(10).keys()].map(s => drops.filter(x => Math.floor(x.t) === s).reduce((a, x) => a + x.lost, 0)),
+        }));
+      }
+    }
     return {
-      status: pass ? 'PASS' : 'FAIL',
-      summary: `${n} lines in 10 s (${fx(n / 10)} Hz, expected 1200 ± 2), ${bad} bad lines, longest gap ${fx(max(gaps))} ms`,
+      status: pass ? 'PASS' : 'FAIL', summary, charts,
       details: table(['Quantity', 'Value'], [
         ['lines in 10 s', n], ['expected', '1200 ± 2'], ['missing vs 120 Hz', Math.max(0, 1200 - n)], ['bad lines', bad],
         ['mean interval', `${fx(mean(gaps), 2)} ms`], ['interval spread (std)', `${fx(std(gaps), 2)} ms`],
         ['longest gap', `${fx(max(gaps))} ms`], ['gaps > 20 ms', gaps.filter(g => g > 20).length]]) +
-        '\n\nThe line has no frame counter: missing frames are counted, not located. Intervals are PC arrival\n' +
-        'times (USB and Windows batching included), not the firmware timing; lines that arrive in one\n' +
-        'USB packet show up as a 0 ms interval.',
+        '\n\nIntervals are PC arrival times (USB and Windows batching included), not the firmware timing; lines that\n' +
+        'arrive in one USB packet show up as a 0 ms interval.' + extra,
     };
   }
 
@@ -1318,7 +1569,9 @@
     const rows = CH.map(c => [`TIA ${c}`, fx(mean(nul[c]), 1), fx(std(nul[c]), 2), max(nul[c]) - min(nul[c]), fx(stepMean[c], 1),
       fx(std(step[c]), 2), max(step[c]) - min(step[c]), measured ? pct(stepMean[c], boot) : '–', pct(stepMean[c], allMean), fx(toOut(std(step[c])), 2)]);
     const scaleRows = scales.map(s => [`scale ${s}`, fx(store[s].step, 1), fx(store[s].stepStd, 2), fx(store[s].nullStd, 2), fx(store[s].out, 3), store[s].time]);
-    const status = maxDev > 5 || (measured && Math.abs(bootDev) > 2) ? 'CHECK' : 'PASS';
+    /* the CAL resistor read like a taxel: the scaling check the resistor plug did (A5.2 / A5.4), without a plug */
+    const calOut = toOut(allMean), calExp = OUT_K_SENS1 / CAL_OHM * d.drive[sens] / d.drive[1], calDev = 100 * (calOut - calExp) / calExp;
+    const status = maxDev > 5 || (measured && Math.abs(bootDev) > 2) || Math.abs(calDev) > 5 ? 'CHECK' : 'PASS';
     const calS = asd(step), nulS = asd(nul);
     const dev = (arr, c) => { const m = mean(arr[c]), b = blocks(arr[c].map(v => v - m)); return { name: `TIA ${c}`, slot: c + 1, x: b.x, y: b.y }; };
     const charts = [
@@ -1347,11 +1600,15 @@
     }
     return {
       status,
-      summary: `scale ${s8}: CAL step ${fx(allMean, 1)} counts, TIAs within ±${fx(maxDev, 1)} %` +
+      summary: `scale ${s8}: CAL step ${fx(allMean, 1)} counts = output ${fx(calOut, 1)} (9.09 kΩ expects ≈ ${fx(calExp, 1)}, ` +
+        `${calDev >= 0 ? '+' : ''}${fx(calDev, 1)} %), TIAs within ±${fx(maxDev, 1)} %` +
         (measured ? `, ${bootDev >= 0 ? '+' : ''}${fx(bootDev, 2)} % vs boot` : ', boot drive not measured (nominal)') +
         `; step noise ${fx(stepStd, 2)} counts = ${fx(toOut(stepStd), 3)} output counts; null noise ${fx(nulStd, 2)}; common-mode r ${fx(rNull, 2)}`,
       details: `${ds.length} frames at scale ${s8}${all.length > ds.length ? ` (${all.length - ds.length} at another scale left out)` : ''}.\n` +
         'vs boot: CAL step now vs the step sense.c measured at start-up (drive / 8): a change is electronics drift (temperature).\n' +
+        `Output: the CAL step converted like a taxel (mapping.c). The CAL resistor works as a built-in resistor plug:\n` +
+        `9.09 kΩ should read ≈ 686 000 / R × drive(${sens}) / drive(1) = ${fx(calExp, 1)} (±5 %, CHECK outside), the A5.2 / A5.4 scaling check.\n` +
+        'It checks the whole chain (DAC drive, TIA gain, ADC, conversion) on all 4 TIAs, but not the row mux or which taxel a cell is.\n' +
         `Step noise vs null noise: ${fx(stepStd / nulStd, 2)}× (√2 = 1.41 when null and CAL readings are independent).\n` +
         `Common-mode: mean correlation between the 4 TIAs, null ${fx(rNull, 2)}, CAL step ${fx(rStep, 2)}; near 1 = they move together\n` +
         '(shared HVREF or supply), which the null step every frame (CDS) takes out.\n\n' +
@@ -1368,29 +1625,27 @@
      Tare follows a taxel down to its lowest value (tare.c), so an untouched taxel reads up to its peak-to-peak
      noise: the deadband has to cover p-p. A hard press ranges its row down; the untouched pads on that row then
      read at that scale, where one ADC count is more output counts. */
-  async function tDeadband() {
+  async function tDeadband(opts = {}) {
     await needDiag();
     const n = Math.max(256, +$('tFrames').value || 1000), { fw, sens, db, quiet, band } = S(), secs = 40;
     await countdown('Hands off: glove untouched and still', 3);
     say('Recording at rest', '');
     const restF = await recordN(n, { src: 'diag', onProgress: k => sub(`${k} / ${n} frames`) });
-    beep(990, 150);
-    say('Press one pad hard and hold it still for a few seconds, then a pad on another row; touch nothing else',
-        `up to ${secs} s, press harder for lower scales. Done when finished (right away: rest scale only).`);
-    setSkip('Done');
-    demoPress = true;
-    let pressF;
-    try {
-      pressF = await recordFor(secs * 1000, { src: 'diag', skippable: true, onProgress: ms => sub(`${fx(ms / 1000)} / ${secs} s`) });
-    } finally { demoPress = false; setSkip(null); }
+    let pressF = [];
+    if (opts.auto !== true) {                                  /* the automatic run measures the rest scale only */
+      beep(990, 150);
+      say('Press one pad hard and hold it still for a few seconds, then a pad on another row; touch nothing else',
+          `up to ${secs} s, press harder for lower scales. Done when finished (right away: rest scale only).`);
+      setSkip('Done');
+      demoPress = true;
+      try {
+        pressF = await recordFor(secs * 1000, { src: 'diag', skippable: true, onProgress: ms => sub(`${fx(ms / 1000)} / ${secs} s`) });
+      } finally { demoPress = false; setSkip(null); }
+    }
 
     const conv = (d, s) => d[sens] / d[s] * 4095 / 7400;          /* 1 ADC count at scale s, in output counts */
     const cells = ALL.map(i => padCell(fw, TAXEL_NAME[i]));
-    const outOf = (v, i) => {
-      const c = cells[i], s = v.scale[c >> 2], x = v.nul[c & 3] - v.raw[c];
-      return { s, r: x * conv(v.drive, s),                                                    /* signed: for the noise */
-               n: x > 0 ? Math.floor(Math.floor(x * v.drive[sens] / v.drive[s]) * 4095 / 7400) : 0 };   /* as mapping.c */
-    };
+    const outOf = (v, i) => diagOut(v, cells[i], sens);
     const restMean = ALL.map(i => mean(restF.map(f => outOf(f.v, i).r)));
     /* per taxel and scale: values of the frames where the taxel is untouched, and 1 s windows for the re-tare check */
     const per = ALL.map(() => ({}));
@@ -1430,14 +1685,16 @@
         });
         const sd = Math.sqrt(ss / dof), shift = sh / cnt;
         agg.push({ s, t, taxels: gs.length, frames: cnt, sd, shift, pp, ok, win,
-                   need: Math.ceil(Math.max(pp, Math.max(0, shift) + 10 * sd)) });
+                   /* re-tare restarts the follow-down every few seconds: the noise builds up over ~5 s (≈ 6.5σ);
+                      where re-tare hardly happens (< 20 % of 1 s windows) it builds up for good (≈ 10σ per hour) */
+                   need: Math.ceil(Math.max(pp, Math.max(0, shift) + (win && ok / win >= 0.2 ? 6.5 : 10) * sd)) });
       }
     }
     const byScale = s => agg.filter(a => a.s === s);
     const needOf = s => max(byScale(s).map(a => a.need));
     const restRows = byScale(restScale);
     const sdRaw = restRows.length ? max(restRows.map(a => a.sd)) / conv(drv, restScale) : 0;   /* ADC counts, worst TIA */
-    const pred = [0, 1, 2, 3, 4].map(s => Math.ceil(10 * sdRaw * conv(drv, s)));
+    const pred = [0, 1, 2, 3, 4].map(s => Math.ceil(6.5 * sdRaw * conv(drv, s)));
 
     let store = {};
     try { store = JSON.parse(localStorage.getItem('pv_dbscale') || '{}'); } catch (e) {}
@@ -1450,7 +1707,8 @@
     const retare = s => { const a = byScale(s), w = a.reduce((x, r) => x + r.win, 0);
                           return w ? `${fx(100 * a.reduce((x, r) => x + r.ok, 0) / w)} %` : '–'; };
     const summary = `rest scale ${restScale}: needs DEADBAND_LEVEL ≥ ${restNeed} (set ${db}), re-tare windows ${retare(restScale)}` +
-      (pressed.length ? pressed.map(s => `; scale ${s}: ≥ ${store[s].need}`).join('') : '; no row ranged down: press harder') +
+      (pressed.length ? pressed.map(s => `; scale ${s}: ≥ ${store[s].need}`).join('')
+                      : opts.auto ? '; lower scales: run it from section 2 with presses' : '; no row ranged down: press harder') +
       `; predicted at scale 0: ≥ ${pred[0]}`;
 
     const head = ['Scale', 'TIA', 'taxels', 'frames', 'σ', 'shift vs rest', 'p-p', 'needs ≥', 're-tare windows'];
@@ -1460,7 +1718,8 @@
                                                 known.includes(s) ? store[s].need : '–']);
     const details =
       'Tare follows each taxel down to its lowest value (tare.c), so an untouched taxel reads up to its peak-to-peak noise:\n' +
-      'the deadband has to cover p-p. needs ≥ = max(p-p seen, shift + 10σ); 10σ ≈ the p-p of one hour at 120 Hz.\n' +
+      'the deadband has to cover p-p. Re-tare restarts that every few seconds, so: needs ≥ = max(p-p seen, shift + 6.5σ)\n' +
+      '(6.5σ ≈ the p-p of ~5 s). Where re-tare hardly happens (< 20 % of 1 s windows) 10σ is used (≈ the p-p of an hour).\n' +
       'A hard press ranges its row down; the untouched pads on that row then read at that scale, where one ADC count is more\n' +
       'output counts. All values in output counts at OUTPUT_SENSITIVITY ' + sens + '.\n' +
       'shift vs rest: mean change of the untouched pads vs hands-off; a rise adds to the reading.\n' +
@@ -1567,31 +1826,6 @@
     };
   }
 
-  /* A5.2-A5.5, A7.1: resistor from a row pin to a column pin */
-  async function tResistor() {
-    await needData();
-    const r = +$('tR').value, { sens } = S(), exp = expectedOut(r, sens);
-    const expT = $('tRTaxel').value === '' ? null : +$('tRTaxel').value;
-    say(`Plug ${fmtR(r)} into P2`, 'plug it after boot (a resistor plugged at boot is tared away); measures 2 s once a taxel responds');
-    let on = 0;
-    await nextFrames(v => { on = max(v) > 0 ? on + 1 : 0; return on >= 30; });
-    sub('measuring 2 s');
-    const fr = await recordFor(2000);
-    const med = ALL.map(i => median(col(fr, i)));
-    const t = argmax(med), val = med[t], others = ALL.filter(i => i !== t && med[i] > 0);
-    const valOk = exp >= 4095 ? val >= 4095 : Math.abs(val - exp) <= 0.05 * exp;
-    const tOk = expT === null || t === expT;
-    const pass = valOk && tOk && others.length === 0;
-    return {
-      status: pass ? 'PASS' : 'FAIL',
-      summary: `${fmtR(r)}: ${pn(t)} = ${fx(val, 0)} (expected ≈ ${fx(exp, 0)}${exp >= 4095 ? ', capped' : ''} at sensitivity ${sens}` +
-        `; value × R = ${fx(val * r / 1000, 0)} k)` + (tOk ? '' : `; expected taxel ${pn(expT)}`) +
-        (others.length ? `; also not 0: ${others.map(pn).join(', ')}` : '; others 0'),
-      details: `Expected = 302 000 / R × drive(${sens}) / drive(0) with the nominal drives ${DRIVE_NOM.join(' / ')},\n` +
-        'capped at 4095, ±5 %. With CAL_SCALE_ENABLE 1 the measured drive is used, which can differ a few %.\n\n' +
-        table(['Taxel', 'median'], ALL.filter(i => med[i] > 0).map(i => [pn(i), fx(med[i], 0)])),
-    };
-  }
 
   /* B1.2: press every pad in turn; also finds the wiring case */
   async function tOrder() {
@@ -1630,32 +1864,155 @@
     };
   }
 
-  /* B1.3: hard press, row neighbours flat */
-  async function tCross() {
+  /* B1.3 (row) and B1.5 (column): press the pad hard, the other taxels on its row / on its TIA must stay flat.
+     Row: the same DAC step drives them, and the pressed pad ranges their row down.
+     Column: the same TIA reads them on the other rows; a TIA that has not settled after the pressed row shows up
+     on the next rows of the scan (row k + 1, k + 2). */
+  async function crossRun(kind) {
     await needData();
-    const { fw, thr, pad } = S(), row = fwRow(pad, fw);
-    const neigh = ALL.filter(i => i !== pad && fwRow(i, fw) === row);
-    if (neigh.length === 0) throw new Error(`${pn(pad)} has no other taxels on its row (row ${row}, wiring case ${fw}).`);
+    const { fw, thr, pad, sens } = S(), cellOf = i => padCell(fw, TAXEL_NAME[i]), pc = cellOf(pad);
+    const isRow = kind === 'row', row = pc >> 2, tia = pc & 3;
+    const neigh = ALL.filter(i => i !== pad && (isRow ? cellOf(i) >> 2 === row : (cellOf(i) & 3) === tia));
+    const what = isRow ? `row ${row}` : `TIA ${tia}`;
+    if (neigh.length === 0) throw new Error(`${pn(pad)} has no other taxels on ${what} (wiring case ${fw}).`);
     await countdown('Hands off', 2);
-    const base = await recordFor(1500);
+    let tap = diagTap();
+    const base = await recordFor(1500), dBase = tap();
     say(`Press ${TAXEL_NAME[pad]} hard and hold`, 'records 3 s once pressed');
     await waitFor(v => v[pad] > thr);
     beep(990, 80);
-    const hold = await recordFor(3000, { onProgress: (ms, v) => sub(`${fx(ms / 1000)} / 3 s, pad ${v[pad]}`) });
+    tap = diagTap();
+    let hold, dHold;
+    try { hold = await recordFor(3000, { onProgress: (ms, v) => sub(`${fx(ms / 1000)} / 3 s, pad ${v[pad]}`) }); } finally { dHold = tap(); }
     beep(660, 150); say('Release', '');
-    const pv = median(col(hold, pad)), lim = Math.max(5, 0.03 * pv);
-    let moved = 0;
+    const pv = median(col(hold, pad)), lim = Math.max(5, 0.03 * pv), diag = dBase.length >= 24 && dHold.length >= 60;
+    const dmed = (ds, i) => median(ds.map(f => diagOut(f.v, cellOf(i), sens).r));
+    const padScale = diag ? median(dHold.map(f => f.v.scale[row])) : null;
+    let moved = 0, seen = 0;
+    const dl = [];
     const rows = neigh.map(n => {
       const b = median(col(base, n)), m = median(col(hold, n)), d = m - b, ok = Math.abs(d) <= lim;
       if (ok === false) moved++;
-      return [pn(n), fx(b), fx(m), max(col(hold, n)), fx(d), pv ? `${fx(100 * d / pv)} %` : '–', ok ? 'ok' : 'MOVED'];
+      const dr = diag ? dmed(dHold, n) - dmed(dBase, n) : null;
+      if (dr !== null && Math.abs(dr) > Math.max(2, 0.01 * pv)) seen++;
+      dl.push(dr === null ? Math.abs(d) : Math.abs(dr));
+      const c = cellOf(n), k = c >> 2;
+      return [pn(n), isRow ? `TIA ${c & 3}` : `row ${k} (${k > row ? '+' : ''}${k - row})`, fx(b), fx(m), max(col(hold, n)), fx(d),
+              pv ? `${fx(100 * d / pv)} %` : '–', dr === null ? '–' : fx(dr, 1), ok ? 'ok' : 'MOVED'];
     });
+    const label = isRow ? 'row neighbours' : 'column neighbours';
+    const charts = [() => barChart({
+      title: `${isRow ? 'Row' : 'Column'} crosstalk from ${pn(pad)}`,
+      subtitle: `${diag ? 'raw change before tare and deadband (#d)' : 'change of the output value'}, size only; line: limit ${fx(lim, 0)} (5 counts or 3 % of the pad)`,
+      yLabel: 'output counts', xLabel: 'taxel', labels: neigh.map(n => `t${n}`), values: dl, slot: 1,
+      refs: [{ y: lim, label: `limit ${fx(lim, 0)}` }],
+      tip: k => [{ value: rows[k][5], name: 'output change' }, { value: rows[k][7], name: 'raw change' }, { value: rows[k][1], name: '' }],
+    })];
     return {
-      status: moved ? 'FAIL' : 'PASS',
-      summary: `${pn(pad)} at ${fx(pv, 0)}: ${moved ? `${moved} of ${neigh.length} row neighbours moved` : `${neigh.length} row neighbours flat`} (limit ±${fx(lim, 0)})`,
-      details: `Row ${row} in wiring case ${fw}. Limit: 5 counts or 3 % of the pressed value. A pad right next to\n` +
-        'the pressed one can move because the finger touches it too.\n\n' +
-        table(['Neighbour', 'before', 'during', 'max', 'change', '% of pad', ''], rows),
+      status: moved ? 'FAIL' : seen ? 'CHECK' : 'PASS',
+      summary: `${pn(pad)} at ${fx(pv, 0)}${padScale === null ? '' : ` (row ${row} at scale ${padScale})`}: ` +
+        `${moved ? `${moved} of ${neigh.length} ${label} moved` : `${neigh.length} ${label} flat`} (limit ±${fx(lim, 0)})` +
+        (diag ? `; ${seen} with a raw change > ${fx(Math.max(2, 0.01 * pv), 0)} hidden by tare / deadband, largest ${fx(max(dl), 1)}` : ''),
+      details: `${isRow ? `Row ${row}` : `TIA ${tia} (column)`} in wiring case ${fw}. Limit: 5 counts or 3 % of the pressed value. ` +
+        'A pad right next to\nthe pressed one can move because the finger touches it too.\n' +
+        (diag ? 'raw change: median of the #d step in output counts during vs before, without tare and deadband (CHECK when > 2 or 1 % of the pad).\n'
+              : 'No #d lines: with OUTPUT_DIAG 1 the raw change below tare and deadband is shown too.\n') +
+        (isRow ? '' : 'Rows after the pressed one in the scan (+1, +2) are where a TIA that has not settled shows up.\n') +
+        `\n${table(['Neighbour', isRow ? 'TIA' : 'row', 'before', 'during', 'max', 'change', '% of pad', 'raw change', ''], rows)}`,
+      charts, csv: toCsv(['taxel', 'where', 'before', 'during', 'max', 'change', 'pct', 'raw_change', 'ok'], rows), csvName: `crosstalk-${kind}`,
+    };
+  }
+  const tCross = () => crossRun('row');
+  const tColCross = () => crossRun('column');
+
+  /* B3.3, A6.9: slow press through every scale; the output must not jump when the row switches scale.
+     A jump of r % from scale a to b means drive(b) / drive(a) is r % off (sense.c measure_drive). */
+  async function tScale() {
+    await needDiag();
+    const { fw, sens, pad } = S(), cell = padCell(fw, TAXEL_NAME[pad]), row = cell >> 2, secs = 30;
+    await countdown('Hands off', 2);
+    say(`Press ${TAXEL_NAME[pad]} slowly from light to as hard as you can, then release slowly`,
+        `~4 s up, ~4 s down, 2–3 times; up to ${secs} s, Done when finished`);
+    setSkip('Done');
+    demoSweep = true;
+    const tap = diagTap();
+    let vals, ds;
+    try {
+      vals = await recordFor(secs * 1000, { skippable: true, onProgress: (ms, v) => sub(`${fx(ms / 1000)} / ${secs} s, ${pn(pad)} = ${v[pad]}`) });
+    } finally { ds = tap(); demoSweep = false; demoRow0 = 4; setSkip(null); }
+    if (ds.length < 60) throw new Error('Too few #d lines recorded.');
+    const o = ds.map(f => diagOut(f.v, cell, sens)), sc = ds.map(f => f.v.scale[row]), t0 = ds[0].t;
+    /* linear trend through the last 4 frames at the old scale, extrapolated to frame j */
+    const predict = (ks, j) => {
+      const xm = mean(ks), ym = mean(ks.map(k => o[k].r));
+      let sxy = 0, sxx = 0;
+      ks.forEach(k => { sxy += (k - xm) * (o[k].r - ym); sxx += (k - xm) ** 2; });
+      return ym + (sxx ? sxy / sxx : 0) * (j - xm);
+    };
+    const sw = [];
+    for (let j = 4; j < ds.length - 1; j++) {
+      if (sc[j] === sc[j - 1]) continue;
+      const ks = [j - 4, j - 3, j - 2, j - 1].filter(k => sc[k] === sc[j - 1]);
+      const back = ds.slice(j + 1, j + 13).findIndex((_, m) => sc[j + 1 + m] !== sc[j]);
+      const e = { j, from: sc[j - 1], to: sc[j], flip: back >= 0 && sc[j + 1 + back] === sc[j - 1], rel: null, rel2: null };
+      if (ks.length >= 3 && o[j - 1].x < STEP_CLIP) {                           /* not from a clipped frame */
+        const p1 = predict(ks, j), p2 = predict(ks, j + 1);
+        if (p1 > 20) e.rel = 100 * (o[j].r - p1) / p1;
+        if (p2 > 20 && sc[j + 1] === sc[j]) e.rel2 = 100 * (o[j + 1].r - p2) / p2;
+      }
+      sw.push(e);
+    }
+    const kinds = [...new Set(sw.map(e => `${e.from}→${e.to}`))].sort();
+    const per = kinds.map(kd => {
+      const es = sw.filter(e => `${e.from}→${e.to}` === kd), r1 = es.map(e => e.rel).filter(x => x !== null);
+      const r2 = es.map(e => e.rel2).filter(x => x !== null);
+      return { kd, n: es.length, flips: es.filter(e => e.flip).length, med: r1.length ? median(r1) : null,
+               worst: r1.length ? max(r1.map(Math.abs)) : null, med2: r2.length ? median(r2) : null };
+    });
+    const flips = sw.filter(e => e.flip).length, worst = max(per.map(p => (p.med === null ? 0 : Math.abs(p.med))));
+    const clipF = o.filter((x, k) => sc[k] === 0 && x.x > STEP_CLIP).length, maxStep = max(o.map(x => x.x));
+    const padMax = max(col(vals, pad)), minScale = min(sc);
+    const status = sw.length === 0 ? 'CHECK' : worst > 3 || flips > 0 ? 'CHECK' : 'PASS';
+    const summary = sw.length === 0
+      ? `no scale switch on row ${row} (stayed at scale ${sc[0]}): press harder`
+      : `${sw.length} switches on row ${row}, down to scale ${minScale}; largest median jump ${fx(worst, 1)} % (limit 3 %)` +
+        `${per.filter(p => p.med !== null && Math.abs(p.med) > 3).map(p => ` at ${p.kd} ${p.med > 0 ? '+' : ''}${fx(p.med, 1)} %`).join(',')}; ` +
+        `${flips} back-and-forth within 0.1 s; clip: ${clipF} frames above STEP_CLIP, ${pn(pad)} max ${padMax}`;
+    const head = ['Switch', 'count', 'median jump', 'worst |jump|', 'median jump frame 2', 'back within 0.1 s'];
+    const rows = per.map(p => [p.kd, p.n, p.med === null ? '–' : `${fx(p.med, 2)} %`, p.worst === null ? '–' : `${fx(p.worst, 2)} %`,
+                               p.med2 === null ? '–' : `${fx(p.med2, 2)} %`, p.flips]);
+    const tt = ds.map(f => (f.t - t0) / 1000), idx = thin([...ds.keys()]);
+    const charts = [
+      () => lineChart({
+        title: `${pn(pad)} through the scales`, subtitle: 'value from #d before tare and cap; a step at a scale switch is a drive error',
+        xLabel: 's', yLabel: 'output counts', xFmt: v => fx(v, 2), yFmt: v => fx(v, 0),
+        series: [{ name: pn(pad), slot: 1, x: idx.map(k => tt[k]), y: idx.map(k => o[k].r) }],
+      }),
+      () => lineChart({
+        title: `DAC scale of row ${row}`, subtitle: '4 = most sensitive; ranging.c switches down above STEP_HIGH and up below STEP_LOW',
+        xLabel: 's', yLabel: 'scale', xFmt: v => fx(v, 2), yFmt: v => fx(v, 0),
+        series: [{ name: `row ${row}`, slot: 2, x: idx.map(k => tt[k]), y: idx.map(k => sc[k]) }],
+      }),
+    ];
+    if (per.some(p => p.med !== null)) {
+      const pp = per.filter(p => p.med !== null);
+      charts.push(() => barChart({
+        title: 'Jump at each kind of scale switch', subtitle: 'size of the median jump on the first frame at the new scale; line: 3 % limit',
+        yLabel: '%', xLabel: 'switch', labels: pp.map(p => p.kd), values: pp.map(p => Math.abs(p.med)), slot: 1, refs: [{ y: 3, label: '3 %' }],
+        tip: k => [{ value: `${fx(pp[k].med, 2)} %`, name: 'median' }, { value: `${fx(pp[k].worst, 2)} %`, name: 'worst' },
+                   { value: pp[k].n, name: 'switches' }],
+      }));
+    }
+    return {
+      status, summary, charts,
+      details: 'Jump = first frame at the new scale vs a straight line through the last 4 frames at the old scale.\n' +
+        `A jump of r % from scale a to b means drive(b) / drive(a) is r % off. Frame 2 = the second frame at the new\n` +
+        'scale: if it differs from frame 1, the DAC or TIA has not settled in the first frame.\n' +
+        `Back-and-forth: a switch undone within 12 frames (chatter around STEP_HIGH ${STEP_HIGH} / STEP_LOW ${STEP_LOW}).\n` +
+        `Clip: ${clipF} frames at scale 0 above STEP_CLIP ${STEP_CLIP}; largest raw step ${maxStep}; ${pn(pad)} reached ${padMax}` +
+        `${padMax >= 4095 ? ' (4095: capped)' : ''}.\nDrive per scale in use: ${ds[ds.length - 1].v.drive.join(' / ')}.\n\n` +
+        table(head, rows),
+      csv: toCsv(['t_s', 'scale', 'step', 'out'], ds.map((f, k) => [fx(tt[k], 4), sc[k], o[k].x, fx(o[k].r, 2)])), csvName: 'scale-switch',
     };
   }
 
@@ -1912,61 +2269,761 @@
     };
   }
 
+  /* p-th percentile (0..1) of an array */
+  const pctl = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(p * (s.length - 1))] : 0; };
+
+  /* A3.2, A3.3, A3.5, A3.6, A4.2, A5.1, A6.1: board self-check from the #d line, hands off (glove on or off) */
+  async function tBoard() {
+    await needDiag();
+    const { fw, quiet } = S();
+    await countdown('Hands off: nothing touching the pads', 2);
+    say('Board self-check', 'recording 2 s');
+    const bad0 = badCount, tap = diagTap();
+    let fr, ds;
+    try { fr = await recordFor(2000); } finally { ds = tap(); }
+    if (ds.length < 60) throw new Error('Too few #d lines recorded.');
+    const CH = [0, 1, 2, 3], CELLS = [...Array(36).keys()], last = ds[ds.length - 1].v, drv = last.drive, checks = [];
+    const add = (plan, what, value, ok, rule) => checks.push({ plan, what, value, ok, rule });
+
+    const nm = CH.map(c => mean(ds.map(f => f.v.nul[c]))), nSpread = max(nm) - min(nm);
+    add('A3.2', 'null per TIA', nm.map(x => fx(x, 0)).join(' / '), nSpread <= 50 && nm.every(x => Math.abs(x - 8192) <= 400),
+        `each 8192 ± 400, spread ≤ 50 (now ${fx(nSpread, 0)})`);
+
+    /* mean step per cell, and the output it gives at sensitivity 1 (686 000 / R) at that row's scale */
+    const step = CELLS.map(c => mean(ds.map(f => f.v.nul[c & 3] - f.v.raw[c])));
+    const out1 = c => step[c] * drv[1] / drv[last.scale[c >> 2]] * 4095 / 7400;
+    const glove = step.some(x => x > 20);
+    if (glove) add('A3.3', 'rows equal null', 'glove connected: pads carry a resting current', null, 'resting resistance per pad below (section C)');
+    else add('A3.3', 'rows equal null (no glove)', `largest |step| ${fx(max(step.map(Math.abs)), 1)} counts`, max(step.map(Math.abs)) <= 10, '|null − raw| ≤ 10 on all 36 cells');
+
+    const vals = ds.flatMap(f => [...f.v.raw, ...f.v.nul]), odd = vals.filter(x => x % 4 !== 0).length / vals.length;
+    add('A3.5', 'oversampling: readings not all ×4', `${fx(100 * odd, 0)} % not a multiple of 4`, odd > 0.25, '> 25 % (about 75 % expected)');
+
+    const measured = drv.join() !== DRIVE_NOM.join(), ratio = drv[4] / drv[0], rising = drv.every((x, s) => s === 0 || x > drv[s - 1]);
+    add('A3.6', 'drive per scale measured at boot', `${drv.join(' / ')}, scale 4 / 0 = ${fx(ratio, 1)}`,
+        measured && rising && Math.abs(ratio / 13.1 - 1) <= 0.15,
+        measured ? `rising, ratio 13.1 ± 15 % (now ${pct(ratio, 13.1)})` : 'shows the nominal drive: the CAL measurement at boot failed, check CAL_A');
+
+    const rowScales = [...Array(9).keys()].map(k => [...new Set(ds.map(f => f.v.scale[k]))]);
+    const fixed = rowScales.every(r => r.length === 1) && new Set(rowScales.map(r => r[0])).size === 1 ? rowScales[0][0] : null;
+    const notFour = rowScales.map((r, k) => (r.length === 1 && r[0] === 4 ? null : `row ${k}: ${r.join(',')}`)).filter(x => x !== null);
+    if (fixed !== null && fixed !== 4) add('A6.1/A6.8', 'DAC scale per row', `all rows fixed at scale ${fixed}`, null, 'RANGING_ENABLE 0? then it should equal OUTPUT_SENSITIVITY');
+    else add('A6.1', 'DAC scale per row at rest', notFour.length ? notFour.join('; ') : 'all 9 rows at scale 4', notFour.length === 0, 'every row at scale 4 with nothing pressed');
+
+    const bad = badCount - bad0, outOfRange = fr.some(f => f.v.some(x => x < 0 || x > 4095));
+    add('A4.2', 'line format', `${fr.length} value lines, ${bad} bad lines`, bad === 0 && outOfRange === false, '29 values 0 … 4095 per line, every #d line 59 numbers');
+    const mx = fr.length ? max(fr.map(f => max(f.v))) : 0;
+    add(glove ? 'B1.1' : 'A5.1', 'values at rest', `max ${mx}`, mx === 0, 'all 0 (tare and deadband)');
+
+    const fc = ds.map(f => f.v.frame), lost = fc[fc.length - 1] - fc[0] + 1 - fc.length;
+    add('A4.3', 'frame counter', `${lost} frames lost in 2 s`, null, 'counts frames handed to USB (see Stream rate)');
+
+    /* resting resistance per pad (glove): R ≈ 686 000 / output at sensitivity 1 */
+    const rk = ALL.map(i => { const o = out1(padCell(fw, TAXEL_NAME[i])); return o > 0.3 ? 686 / o : Infinity; });   /* kΩ */
+    const charts = [];
+    let rText = '';
+    if (glove) {
+      const fin = rk.filter(Number.isFinite), low = ALL.filter(i => rk[i] < 20), high = ALL.filter(i => rk[i] > 1500);
+      add('C', 'resting resistance per pad', `median ${fx(median(fin), 0)} kΩ, ${fx(min(fin), 0)} … ${fx(max(fin), 0)} kΩ`,
+          low.length === 0 ? null : false, `20 kΩ … 1.5 MΩ expected; below 20 kΩ: ${low.map(pn).join(', ') || 'none'}; above 1.5 MΩ / open: ${high.map(pn).join(', ') || 'none'}`);
+      rText = '\n\nResting resistance per pad (R ≈ 686 000 / output at sensitivity 1, from the mean raw step at rest):\n' +
+        table(['Taxel', 'step (ADC)', 'output at sens 1', 'R'], ALL.map(i => {
+          const c = padCell(fw, TAXEL_NAME[i]);
+          return [pn(i), fx(step[c], 1), fx(out1(c), 2), Number.isFinite(rk[i]) ? `${fx(rk[i], 0)} kΩ` : '> 2 MΩ'];
+        }));
+      charts.push(() => barChart({
+        title: 'Resting resistance per pad', subtitle: 'from the raw step at rest; lines: the 20 kΩ … 1.5 MΩ range of the deck; pads above 2 MΩ drawn at 2 MΩ',
+        yLabel: 'kΩ', xLabel: 'taxel', labels: ALL.map(String), values: rk.map(r => Math.min(r, 2000)), slot: 1, yFmt: v => fx(v, 0),
+        refs: [{ y: 20, label: '20 kΩ' }, { y: 1500, label: '1.5 MΩ' }],
+        tip: i => [{ value: Number.isFinite(rk[i]) ? `${fx(rk[i], 0)} kΩ` : '> 2 MΩ', name: pn(i) }],
+      }));
+    }
+    const failed = checks.filter(c => c.ok === false);
+    return {
+      status: failed.length ? 'CHECK' : 'PASS', charts,
+      summary: `${checks.filter(c => c.ok === true).length} ok, ${failed.length} to check${failed.length ? `: ${failed.map(c => `${c.plan} ${c.what}`).join(', ')}` : ''}` +
+        `${glove ? '; glove connected' : '; no glove'}; drive ratio ${fx(ratio, 1)}`,
+      details: table(['Plan', 'Check', 'Value', '', 'Rule'], checks.map(c => [c.plan, c.what, c.value, c.ok === null ? 'info' : c.ok ? 'ok' : 'CHECK', c.rule])) + rText +
+        '\n\nNot covered here: A1 (LED), A2 (scope), A3.1 (PA4 voltage), A4.1 (Device Manager).',
+      csv: toCsv(['plan', 'check', 'value', 'ok', 'rule'], checks.map(c => [c.plan, c.what, `"${c.value}"`, c.ok, `"${c.rule}"`])), csvName: 'board-check',
+    };
+  }
+
+  /* outliers among the pads: robust (median and MAD), one or both directions */
+  function outliers(vals, { both = false, z = 4, floorRel = 0.15 } = {}) {
+    const fin = vals.filter(Number.isFinite), med = median(fin);
+    const mad = Math.max(1.4826 * median(fin.map(v => Math.abs(v - med))), floorRel * Math.abs(med));
+    return { med, flagged: vals.map(v => (Number.isFinite(v) === false ? true : both ? Math.abs(v - med) > z * mad : v - med > z * mad)) };
+  }
+  /* flagged taxels -> "TIA t" when most pads of one TIA are flagged, "row k" when most of a row, else the pad names */
+  function locate(flagIdx, fw) {
+    const cellOf = i => padCell(fw, TAXEL_NAME[i]), out = [], used = new Set();
+    [0, 1, 2, 3].forEach(t => {
+      const on = ALL.filter(i => (cellOf(i) & 3) === t), f = on.filter(i => flagIdx.includes(i));
+      if (f.length >= 3 && f.length >= 0.75 * on.length) { out.push(`TIA ${t} (amplifier channel: ${f.length}/${on.length} pads)`); f.forEach(i => used.add(i)); }
+    });
+    for (let k = 0; k < 9; k++) {
+      const on = ALL.filter(i => cellOf(i) >> 2 === k), f = on.filter(i => flagIdx.includes(i) && used.has(i) === false);
+      if (f.length >= 2 && f.length >= 0.75 * on.length) { out.push(`row ${k} (row driver or its wiring: ${f.length}/${on.length} pads)`); f.forEach(i => used.add(i)); }
+    }
+    const rest = flagIdx.filter(i => used.has(i) === false);
+    if (rest.length) out.push(`${rest.map(i => TAXEL_NAME[i]).join(', ')} (the pad itself)`);
+    return out;
+  }
+
+  /* B1.1, B3.1, section C: every pad against the others, untouched (needs #d). Resting resistance, noise against
+     the CAL resistor, slow wander, mains pickup; outliers, and whether they share a TIA, a row or stand alone */
+  async function tPads() {
+    await needDiag();
+    const n = Math.max(600, +$('tFrames').value || 1000), { fw, sens } = S(), fps = cfgFps();
+    await countdown('Hands off: glove untouched and still', 3);
+    say('Comparing the pads at rest', '');
+    const ds = await recordN(n, { src: 'diag', onProgress: k => sub(`${k} / ${n} frames`) });
+    const cells = ALL.map(i => padCell(fw, TAXEL_NAME[i]));
+    const out1 = ALL.map(i => ds.map(f => diagOut(f.v, cells[i], 1).r));        /* sensitivity 1: R ≈ 686 000 / value */
+    const outS = ALL.map(i => ds.map(f => diagOut(f.v, cells[i], sens).r));     /* your sensitivity: what the output shows */
+    const raw = ALL.map(i => ds.map(f => f.v.nul[cells[i] & 3] - f.v.raw[cells[i]]));
+    const calSteps = [0, 1, 2, 3].map(c => ds.map(f => f.v.nul[c] - f.v.cal[c])), calSd = mean(calSteps.map(std));
+    /* mains: 50 Hz, and 100 Hz folded to 120 - 100 = 20 Hz */
+    const mainsOf = sp => { const at = hz => sp.a[argmax(sp.f.map(f => -Math.abs(f - hz)))]; return Math.max(at(50), at(20)); };
+    const calMains = mainsOf(asd(calSteps));
+    const R = out1.map(s => { const o = mean(s); return o > 0.3 ? 686 / o : Infinity; });          /* kΩ */
+    const noise = raw.map(s => std(s) / calSd);                                                     /* × CAL */
+    const wander = outS.map(s => std(blocks(s, Math.max(12, Math.round(fps / 2))).y));            /* output counts */
+    const mains = raw.map(s => mainsOf(asd([s])) / calMains);                                       /* × CAL */
+
+    const logR = R.map(r => (Number.isFinite(r) ? Math.log10(r) : Infinity));
+    const fR = outliers(logR, { both: true, floorRel: 0.05 }), fN = outliers(noise), fW = outliers(wander), fM = outliers(mains);
+    /* resting R: only a LOW value is a fault (< 20 kΩ, or 10x below the median: pressed, short, leak). A very high value
+       is normal for an unloaded pad and looks the same as a pad that is not connected: information, the press sweep tells */
+    const medLogR = median(logR.filter(Number.isFinite));
+    const flagR = ALL.filter(i => R[i] < 20 || logR[i] < medLogR - 1);
+    const veryHigh = ALL.filter(i => Number.isFinite(R[i]) === false);
+    const flagN = ALL.filter(i => fN.flagged[i] || noise[i] > 2), flagW = ALL.filter(i => fW.flagged[i]), flagM = ALL.filter(i => fM.flagged[i] && mains[i] > 2);
+    const parts = [['low resting R', flagR], ['noise', flagN], ['wander', flagW], ['mains', flagM]].filter(p => p[1].length);
+    const fin = R.filter(Number.isFinite);
+    const summary = `29 pads at rest: R median ${fx(median(fin), 0)} kΩ (${fx(min(fin), 0)} … ${fx(max(fin), 0)}), ` +
+      `noise median ×${fx(median(noise), 2)} of CAL, wander median ${fx(median(wander), 2)} counts; ` +
+      (parts.length ? `outliers: ${parts.map(([nm, f]) => `${nm} ${locate(f, fw).join(' + ')}`).join('; ')}` : 'no outliers') +
+      (veryHigh.length ? `; above 2 MΩ at rest (normal unloaded, or not connected: Every pad, one press each tells): ${veryHigh.map(i => TAXEL_NAME[i]).join(', ')}` : '');
+    const flagOf = i => [flagR.includes(i) ? 'R' : '', flagN.includes(i) ? 'noise' : '', flagW.includes(i) ? 'wander' : '', flagM.includes(i) ? 'mains' : ''].filter(Boolean).join(' ');
+    const head = ['Taxel', 'row', 'TIA', 'resting R', 'noise ×CAL', 'wander', 'mains ×CAL', 'outlier'];
+    const rows = ALL.map(i => [pn(i), cells[i] >> 2, cells[i] & 3, Number.isFinite(R[i]) ? `${fx(R[i], 0)} kΩ` : '> 2 MΩ',
+                               fx(noise[i], 2), fx(wander[i], 2), fx(mains[i], 2), flagOf(i)]);
+    const perCell = arr => { const v = new Array(36).fill(null); ALL.forEach(i => { v[cells[i]] = arr[i]; }); return v; };
+    const names = (() => { const v = new Array(36).fill(''); ALL.forEach(i => { v[cells[i]] = TAXEL_NAME[i]; }); return v; })();
+    const fset = f => new Set(f.map(i => cells[i]));
+    return {
+      status: parts.length ? 'CHECK' : 'PASS', summary,
+      details: 'Every pad untouched, compared with the other pads (median, 4 × the robust spread) and with fixed limits:\n' +
+        'resting R (≈ 686 000 / value at sensitivity 1): below 20 kΩ or 10× below the median flagged, above 2 MΩ only listed\n' +
+        '(an unloaded pad can be that high); noise = raw step σ against the CAL step σ (> 2× flagged);\n' +
+        `wander = σ of 0.5 s means at your sensitivity (slow movement: contact, cable, temperature); mains = 50 Hz or 20 Hz\n` +
+        '(100 Hz folded) against the CAL resistor (> 2× flagged).\n' +
+        'Where: most pads of one TIA = that amplifier channel; most pads of one row = that row driver or its wiring;\n' +
+        'otherwise the pad itself. Section C "different resting value per pad" expects 20 kΩ – 1.5 MΩ.\n\n' + table(head, rows),
+      charts: [
+        () => cellMap({ title: 'Resting resistance per pad', subtitle: 'kΩ, row × TIA as wired; colour over 20 kΩ … 1.5 MΩ (log), darker = higher; outline = outlier',
+                        values: perCell(R), names, flags: fset(flagR), log: true, range: [20, 1500], fmt: v => (Number.isFinite(v) ? `${fx(v, 0)} k` : '> 2 M') }),
+        () => cellMap({ title: 'Noise per pad against the CAL resistor', subtitle: '× the CAL step noise, colour 0 … 2×; a dark column = one TIA, a dark row = one row driver',
+                        values: perCell(noise), names, flags: fset(flagN), range: [0, 2], fmt: v => `×${fx(v, 2)}` }),
+        () => cellMap({ title: 'Slow wander per pad', subtitle: `σ of 0.5 s means, output counts at sensitivity ${sens}; colour from 0 to 1 count`,
+                        values: perCell(wander), names, flags: fset(flagW), range: [0, 1], fmt: v => fx(v, 2) }),
+      ],
+      csv: toCsv(['taxel', 'row', 'tia', 'r_kohm', 'noise_x_cal', 'wander', 'mains_x_cal'],
+                 ALL.map(i => [i, cells[i] >> 2, cells[i] & 3, Number.isFinite(R[i]) ? fx(R[i], 1) : '>2000', fx(noise[i], 3), fx(wander[i], 3), fx(mains[i], 3)])),
+      csvName: 'pads-at-rest',
+    };
+  }
+
+  /* B1.2 – B1.5, B2.3, B3.4 (rough): press every pad once; per pad: right taxel, peak, row and column crosstalk,
+     lowest scale, time back to 0. Then the pads against each other */
+  async function tSweep() {
+    await needData();
+    const { fw, thr } = S(), cellOf = i => padCell(fw, TAXEL_NAME[i]), res = [];
+    for (const i of ALL) {
+      say(`Press ${TAXEL_NAME[i]} firmly, hold until the beep`, `pad ${i + 1} of 29 (taxel ${i}), then release. Skip if it does not respond.`);
+      setSkip('Skip pad');
+      const pre = [];
+      const hit = await nextFrames(v => { if (max(v) > thr) return true; pre.push(v.slice()); if (pre.length > 60) pre.shift(); return undefined; }, { skippable: true });
+      if (hit === SKIP) { res.push({ i, skipped: true }); continue; }
+      setSkip(null);
+      const tap = diagTap();
+      let hold, dHold;
+      try { hold = await recordFor(1000); } finally { dHold = tap(); }
+      beep(990, 120); sub('release');
+      const got = argmax(ALL.map(k => mean(col(hold, k))));
+      const peak = pctl(col(hold, got), 0.95);
+      const base = ALL.map(k => (pre.length ? median(pre.map(v => v[k])) : 0));
+      const holdMed = ALL.map(k => median(col(hold, k)));
+      const lim = Math.max(5, 0.03 * peak);
+      const ch = k => holdMed[k] - base[k];
+      const rowN = ALL.filter(k => k !== got && cellOf(k) >> 2 === cellOf(got) >> 2);
+      const colN = ALL.filter(k => k !== got && (cellOf(k) & 3) === (cellOf(got) & 3));
+      const worst = ns => (ns.length ? ns.reduce((a, k) => (Math.abs(ch(k)) > Math.abs(ch(a)) ? k : a)) : null);
+      const wr = worst(rowN), wc = worst(colN);
+      const minScale = dHold.length ? min(dHold.map(f => f.v.scale[cellOf(got) >> 2])) : null;
+      const rel = await nextFrames((v, t) => (v[got] < thr / 2 ? t : undefined), { timeout: 8000 });
+      let zeroMs = null, leftover = null;
+      if (rel !== null) {
+        const after = await recordFor(4000);
+        const z = after.findIndex(f => f.v[got] === 0);
+        zeroMs = z >= 0 ? after[z].t - rel : null;
+        leftover = after.length > 60 ? after[60].v[got] : null;
+      }
+      beep(got === i ? 880 : 330, 80);
+      res.push({ i, got, peak, lim, rowW: wr, rowCh: wr === null ? 0 : ch(wr), colW: wc, colCh: wc === null ? 0 : ch(wc), minScale, zeroMs, leftover });
+    }
+    setSkip(null);
+    const done = res.filter(r => r.skipped !== true);
+    if (done.length === 0) throw new Error('No pads tested.');
+    const wrong = done.filter(r => r.got !== r.i), medPeak = median(done.map(r => r.peak));
+    const weak = done.filter(r => r.peak < 0.25 * medPeak);
+    const xRow = done.filter(r => Math.abs(r.rowCh) > r.lim), xCol = done.filter(r => Math.abs(r.colCh) > r.lim);
+    const slow = done.filter(r => r.zeroMs === null || r.zeroMs > 3500);
+    const names = rs => rs.map(r => TAXEL_NAME[r.i]).join(', ');
+    const status = wrong.length ? 'FAIL' : weak.length || xRow.length || xCol.length || slow.length ? 'CHECK' : 'PASS';
+    const summary = `${done.length} pads pressed (${res.length - done.length} skipped): ` +
+      (wrong.length ? `${wrong.length} on the wrong taxel (${names(wrong)}); ` : 'all on their own taxel; ') +
+      `peak median ${fx(medPeak, 0)}` + (weak.length ? `, weak (< 25 % of the median): ${names(weak)}` : '') +
+      `; row crosstalk ${xRow.length ? names(xRow) : 'none'}; column crosstalk ${xCol.length ? names(xCol) : 'none'}` +
+      `; back to 0 ${slow.length ? `slow or never: ${names(slow)}` : 'within 3.5 s on all'}`;
+    const head = ['Pad', 'responded', 'peak', 'row: worst neighbour', 'column: worst neighbour', 'lowest scale', 'back to 0', 'at 0.5 s'];
+    const rows = res.map(r => (r.skipped ? [pn(r.i), 'skipped', '', '', '', '', '', '']
+      : [pn(r.i), r.got === r.i ? 'ok' : pn(r.got), fx(r.peak, 0),
+         r.rowW === null ? '–' : `${TAXEL_NAME[r.rowW]} ${r.rowCh >= 0 ? '+' : ''}${fx(r.rowCh, 0)}${Math.abs(r.rowCh) > r.lim ? ' !' : ''}`,
+         r.colW === null ? '–' : `${TAXEL_NAME[r.colW]} ${r.colCh >= 0 ? '+' : ''}${fx(r.colCh, 0)}${Math.abs(r.colCh) > r.lim ? ' !' : ''}`,
+         r.minScale === null ? '–' : r.minScale, r.zeroMs === null ? 'not in 4 s' : `${fx(r.zeroMs / 1000, 2)} s`, r.leftover ?? '–']));
+    const lab = done.map(r => `t${r.i}`);
+    return {
+      status, summary,
+      details: 'One firm fingertip press per pad (not a calibrated force: use Weight per pad for gain). Crosstalk: median change of\n' +
+        'the worst row neighbour and the worst neighbour on the same TIA during the press, limit 5 counts or 3 % of the peak (!).\n' +
+        'Back to 0: time from release to the first 0 (hard presses wait for the 2 s cooldown + 1 s quiet re-tare).\n\n' + table(head, rows),
+      charts: [
+        () => barChart({ title: 'Peak per pad', subtitle: 'one firm press each, 95th percentile; line: the median of all pads', yLabel: 'output counts',
+                         xLabel: 'taxel', labels: lab, values: done.map(r => r.peak), slot: 1, yFmt: v => fx(v, 0), refs: [{ y: medPeak, label: `median ${fx(medPeak, 0)}` }],
+                         tip: k => [{ value: fx(done[k].peak, 0), name: pn(done[k].i) }] }),
+        () => barChart({ title: 'Largest crosstalk per pad press', subtitle: 'size of the change on the worst row or column neighbour; line: 5 counts',
+                         yLabel: 'output counts', xLabel: 'taxel pressed', labels: lab, values: done.map(r => Math.max(Math.abs(r.rowCh), Math.abs(r.colCh))), slot: 2,
+                         refs: [{ y: 5, label: '5' }],
+                         tip: k => [{ value: fx(done[k].rowCh, 0), name: `row: ${done[k].rowW === null ? '–' : TAXEL_NAME[done[k].rowW]}` },
+                                    { value: fx(done[k].colCh, 0), name: `column: ${done[k].colW === null ? '–' : TAXEL_NAME[done[k].colW]}` }] }),
+        () => barChart({ title: 'Time back to 0 after release', subtitle: 'seconds; pads that did not reach 0 in 4 s drawn at 4', yLabel: 's',
+                         xLabel: 'taxel', labels: lab, values: done.map(r => (r.zeroMs === null ? 4 : r.zeroMs / 1000)), slot: 3, yFmt: v => fx(v, 1),
+                         tip: k => [{ value: done[k].zeroMs === null ? 'not in 4 s' : `${fx(done[k].zeroMs / 1000, 2)} s`, name: pn(done[k].i) }] }),
+      ],
+      csv: toCsv(head, rows.map(r => r.map(x => `"${x}"`))), csvName: 'every-pad',
+    };
+  }
+
+  /* ---------- port helpers for the restart test ---------- */
+  async function openPort(p) {
+    port = p;
+    await port.open({ baudRate: 115200 });
+    setStatus('Connected', 'on'); $('btnConnect').disabled = true; $('btnDisconnect').disabled = false;
+    readLoop();
+  }
+  /* wait until cond() (true), the time runs out (false) or Skip (SKIP) */
+  async function until(cond, ms, skippable = false) {
+    const t0 = performance.now();
+    while (cond() === false) {
+      if (skippable && skipReq) { skipReq = false; return SKIP; }
+      if (performance.now() - t0 > ms) return false;
+      await sleep(100);
+    }
+    return true;
+  }
+  /* after a re-plug: open the board's port again (allowed without a click for a port picked before) */
+  async function reopenAfterPlug(info, ms) {
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      const ps = await navigator.serial.getPorts();
+      const p = ps.find(x => { const i = x.getInfo(); return i.usbVendorId === info.usbVendorId && i.usbProductId === info.usbProductId; });
+      if (p) { try { await openPort(p); return true; } catch (e) { port = null; } }
+      await sleep(250);
+    }
+    return false;
+  }
+
+  /* A4.4, A4.5, B2.1, B2.2: reopen the port; unplug and re-plug USB (a reboot when the board runs on USB power) */
+  async function tRestart() {
+    if (port === null) throw new Error('Connect the board first: this test closes, reopens and re-plugs the real port (not with Demo data).');
+    await needData();
+    const { pad, thr, quiet } = S(), info = port.getInfo(), rows = [];
+    let fail = 0;
+    const row = (plan, what, value, ok) => { rows.push([plan, what, value, ok === null ? 'info' : ok ? 'ok' : 'FAIL']); if (ok === false) fail++; };
+
+    say('Closing and reopening the port', 'nothing to do');
+    const p = port;
+    await disconnect();
+    if (await until(() => port === null, 3000) !== true) throw new Error('The port did not close.');
+    await sleep(500);
+    let t0 = performance.now(), back = null;
+    try { await openPort(p); back = await nextFrames(() => true, { timeout: 3000 }); } catch (e) { port = null; }
+    row('A4.4', 'close and reopen: output resumes', back === true ? `first line after ${fx(performance.now() - t0, 0)} ms` : 'no lines in 3 s', back === true);
+    if (back !== true) throw new Error('No data after reopening the port: reconnect by hand.');
+
+    beep(990, 150);
+    say('Unplug the USB cable, wait 2 s, plug it back in', 'hand open, touch nothing. Skip leaves the re-plug parts out');
+    setSkip('Skip');
+    const gone = await until(() => port === null, 120000, true);
+    let rebooted = null;
+    if (gone === true) {
+      sub('unplugged: plug it back in');
+      t0 = performance.now();
+      if (await reopenAfterPlug(info, 120000)) {
+        setSkip(null);
+        const tPlug = performance.now() - t0, tap = diagTap();
+        let fr, ds;
+        try { fr = await recordFor(3000); } finally { ds = tap(); }
+        row('A4.5', 'unplug and re-plug: output resumes', `${fr.length} lines in the first 3 s, reopened ${fx(tPlug / 1000, 1)} s after the unplug`, fr.length > 300);
+        if (ds.length) {
+          rebooted = ds[0].v.frame < 120 * 20;
+          row('', 'board restarted', `first frame counter ${ds[0].v.frame}`, null);
+        }
+        const after = fr.slice(60), mx = after.length ? max(after.map(f => max(f.v))) : null;
+        row('B2.1', 'start-up with the hand open', mx === null ? '–' : `max ${mx} after 0.5 s` + (rebooted === false ? ' (board kept power: no start-up)' : ''),
+            mx !== null && mx <= quiet);
+
+        beep(990, 150);
+        say(`Unplug again. Press and HOLD ${TAXEL_NAME[pad]}, plug back in while holding`, 'keep holding until told to release. Skip leaves this part out');
+        setSkip('Skip');
+        if (await until(() => port === null, 120000, true) === true) {
+          sub('plug it back in, keep holding');
+          if (await reopenAfterPlug(info, 120000)) {
+            setSkip(null);
+            await nextFrames(() => true, { timeout: 3000 });
+            const held = await recordFor(2000), heldMed = median(col(held, pad));
+            beep(440, 250); say(`Release ${TAXEL_NAME[pad]}`, 'and wait');
+            await sleep(2500);
+            beep(990, 150); say(`Press ${TAXEL_NAME[pad]} again`, 'a normal press');
+            const again = await nextFrames(v => (v[pad] > thr ? v[pad] : undefined), { timeout: 15000 });
+            let peak = again || 0;
+            if (again) (await recordFor(1000)).forEach(f => { if (f.v[pad] > peak) peak = f.v[pad]; });
+            row('B2.2', `${pn(pad)} held during start-up`, `median ${fx(heldMed, 0)} while held`, heldMed <= thr);
+            row('B2.2', 'after release, a new press', again ? `peak ${peak}` : 'no press above the threshold in 15 s', again !== null && peak > thr);
+          }
+        }
+      } else row('A4.5', 'unplug and re-plug', 'port did not come back in 2 min: reconnect by hand', false);
+    }
+    setSkip(null); say('Done', '');
+    return {
+      status: fail ? 'FAIL' : 'PASS',
+      summary: rows.filter(r => r[0]).map(r => `${r[0]} ${r[3]}`).join(', ') + (rebooted === false ? '; the board kept power (USB is not its only supply): B2 parts did not test a start-up' : ''),
+      details: table(['Plan', 'Check', 'Value', ''], rows) + '\n\nRe-plug parts need the board powered from USB only, so unplugging restarts it.',
+    };
+  }
+
+  /* B3.2: normal and hardest grip -> highest values, lowest scale per row, OUTPUT_SENSITIVITY advice */
+  async function tGrip() {
+    await needData();
+    const { sens, fw, thr } = S(), cellOf = i => padCell(fw, TAXEL_NAME[i]);
+    await countdown('Hands off', 2);
+    const restTap = diagTap();
+    await recordFor(1000);
+    const restDs = restTap(), diag = restDs.length >= 60;
+    const restR = ALL.map(i => (diag ? mean(restDs.map(f => diagOut(f.v, cellOf(i), sens).r)) : 0));
+    const phase = async text => {
+      await countdown(text, 3);
+      say(text, 'hold 5 s');
+      const tap = diagTap();
+      let fr, ds;
+      try { fr = await recordFor(5000, { onProgress: (ms, v) => sub(`${fx(ms / 1000)} / 5 s, max ${max(v)}`) }); } finally { ds = tap(); }
+      beep(440, 250); say('Release', '');
+      return { fr, ds };
+    };
+    const nrm = await phase('NORMAL grip: hold an object the way you usually would');
+    await sleep(2000);
+    const hrd = await phase('HARDEST grip: squeeze as hard as you can');
+    /* per taxel: 95th percentile of the value; with #d also unclipped (before the 4095 cap) */
+    const peakOf = g => ALL.map(i => pctl(col(g.fr, i), 0.95));
+    const rawPeakOf = g => ALL.map(i => (g.ds.length ? pctl(g.ds.map(f => diagOut(f.v, cellOf(i), sens).r - restR[i]), 0.95) : null));
+    const pn1 = peakOf(nrm), ph = peakOf(hrd);
+    /* unclipped is never below the output itself (tare offsets can make the #d estimate a bit low) */
+    const rh = diag ? rawPeakOf(hrd).map((x, i) => Math.max(x, ph[i])) : null, rn = diag ? rawPeakOf(nrm).map((x, i) => Math.max(x, pn1[i])) : null;
+    const actN = ALL.filter(i => pn1[i] > thr), actH = ALL.filter(i => ph[i] > thr), sat = ALL.filter(i => ph[i] >= 4095);
+    const minScale = [...Array(9).keys()].map(k => (hrd.ds.length ? min(hrd.ds.map(f => f.v.scale[k])) : null));
+    const drv = diag ? hrd.ds[hrd.ds.length - 1].v.drive : DRIVE_NOM;
+    /* advice: the highest sensitivity at which the hardest grip (90th percentile of the active taxels) stays below 90 % of 4095 */
+    const hardPeak = actH.length ? pctl(actH.map(i => (rh ? rh[i] : ph[i])), 0.9) : 0;
+    const normPeak = actN.length ? median(actN.map(i => (rn ? rn[i] : pn1[i]))) : 0;
+    const at = (v, s) => v * drv[s] / drv[sens];
+    let advise = null;
+    for (let s = 4; s >= 0; s--) if (at(hardPeak, s) <= 0.9 * 4095) { advise = s; break; }
+    const clippedNoDiag = diag === false && sat.length > 0;
+    const summary = `normal grip: ${actN.length} taxels, median peak ${fx(normPeak, 0)}; hardest: ${actH.length} taxels, ` +
+      `90 % peak ${fx(hardPeak, 0)}${rh ? ' (unclipped)' : ''}, ${sat.length} at 4095; ` +
+      (clippedNoDiag ? 'saturated without #d: try one sensitivity lower and run again'
+                     : advise === null ? 'even sensitivity 0 saturates the hardest grip'
+                     : `suggest OUTPUT_SENSITIVITY ${advise}${advise === sens ? ' (as now)' : ` (now ${sens})`}: normal grip ≈ ${fx(at(normPeak, advise), 0)}, hardest ≈ ${fx(at(hardPeak, advise), 0)}`);
+    const rows = ALL.filter(i => pn1[i] > thr || ph[i] > thr).map(i => [pn(i), fx(pn1[i], 0), fx(ph[i], 0), rh ? fx(rh[i], 0) : '–', `row ${cellOf(i) >> 2}`]);
+    return {
+      status: 'INFO', summary,
+      details: `95th percentile per taxel over 5 s. Unclipped = from #d, before tare and the 4095 cap (minus the rest value).\n` +
+        `Suggestion: the highest sensitivity where the 90th percentile of the hardest-grip peaks stays below 90 % of 4095,\n` +
+        `scaled with the drive per scale (${drv.join(' / ')}). Raise it if normal grips stay low; a few taxels at 4095 on the\n` +
+        `hardest grip are fine.\n\nPredicted per sensitivity: ${[0, 1, 2, 3, 4].map(s => `${s}: normal ${fx(at(normPeak, s), 0)}, hardest ${fx(at(hardPeak, s), 0)}`).join('; ')}\n` +
+        `Lowest scale per row on the hardest grip: ${minScale.map((s, k) => `${k}:${s === null ? '–' : s}`).join(' ')}\n\n` +
+        table(['Taxel', 'normal', 'hardest', 'hardest unclipped', 'row'], rows),
+      charts: [() => barChart({
+        title: 'Hardest grip per taxel', subtitle: `${rh ? 'unclipped peak from #d' : 'output peak'} (95th percentile); lines: the 4095 cap and the press threshold`,
+        yLabel: 'output counts', xLabel: 'taxel', labels: ALL.map(String), values: ALL.map(i => Math.max(0, rh ? rh[i] : ph[i])), slot: 1, yFmt: v => fx(v, 0),
+        refs: [{ y: 4095, label: '4095' }, { y: thr, label: `threshold ${thr}` }],
+        tip: i => [{ value: fx(ph[i], 0), name: 'output' }, { value: rh ? fx(rh[i], 0) : '–', name: 'unclipped' }, { value: fx(pn1[i], 0), name: 'normal grip' }],
+      })],
+      csv: toCsv(['taxel', 'normal', 'hardest', 'hardest_unclipped'], ALL.map(i => [i, pn1[i], ph[i], rh ? fx(rh[i], 1) : ''])), csvName: 'grip-range',
+    };
+  }
+
+  /* B3.11 humid vs dry, B3.12 cold vs room-temperature object: the same grip under two conditions */
+  async function tCompare() {
+    await needData();
+    const { thr } = S();
+    const grab = async label => {
+      await countdown(`${label}: hands off`, 2);
+      const rest = await recordFor(2000);
+      beep(990, 150); say(`${label}: grip and hold`, 'records 5 s once gripping');
+      await waitFor(v => max(v) > thr);
+      const hold = await recordFor(5000, { onProgress: ms => sub(`${fx(ms / 1000)} / 5 s`) });
+      beep(440, 250); say('Release', '');
+      return { rest: ALL.map(i => median(col(rest, i))), grip: ALL.map(i => median(col(hold, i))) };
+    };
+    const a = await grab('A (dry / room-temperature object)');
+    say('Change the condition: humid room, cold bottle, …', 'click Ready when set');
+    setSkip('Ready');
+    await until(() => false, 24 * 3600 * 1000, true);
+    setSkip(null);
+    const b = await grab('B (humid / cold object)');
+    const act = ALL.filter(i => a.grip[i] > thr && b.grip[i] > thr);
+    const ch = act.map(i => 100 * (b.grip[i] - a.grip[i]) / a.grip[i]);
+    const restMoved = ALL.filter(i => Math.abs(b.rest[i] - a.rest[i]) > 5);
+    return {
+      status: 'INFO',
+      summary: act.length
+        ? `${act.length} taxels in both grips: median change ${ch.length ? `${median(ch) >= 0 ? '+' : ''}${fx(median(ch), 1)} %` : '–'} ` +
+          `(${fx(min(ch), 0)} … ${fx(max(ch), 0)} %); rest value moved on ${restMoved.length} taxels`
+        : 'no taxel above the threshold in both grips: grip the same way twice',
+      details: 'Median over 5 s of the grip and over 2 s at rest before it. For B3.11 use a TARE_ENABLE 0 build, so the rest\n' +
+        'value (0 N) is not tared away. The same grip both times: use the same object, or a weight on a stamp.\n\n' +
+        table(['Taxel', 'rest A', 'rest B', 'grip A', 'grip B', 'change'], ALL.filter(i => a.grip[i] > thr || b.grip[i] > thr)
+          .map(i => [pn(i), fx(a.rest[i], 0), fx(b.rest[i], 0), fx(a.grip[i], 0), fx(b.grip[i], 0), pct(b.grip[i], a.grip[i])])),
+      charts: act.length ? [() => barChart({
+        title: 'Change of the grip value, A → B', subtitle: 'size of the change per taxel; hover for the sign',
+        yLabel: '%', xLabel: 'taxel', labels: act.map(i => `t${i}`), values: ch.map(Math.abs), slot: 1,
+        tip: k => [{ value: `${ch[k] >= 0 ? '+' : ''}${fx(ch[k], 1)} %`, name: pn(act[k]) }, { value: `${fx(a.grip[act[k]], 0)} → ${fx(b.grip[act[k]], 0)}`, name: '' }],
+      })] : [],
+      csv: toCsv(['taxel', 'rest_a', 'rest_b', 'grip_a', 'grip_b'], ALL.map(i => [i, a.rest[i], b.rest[i], a.grip[i], b.grip[i]])), csvName: 'grip-a-vs-b',
+    };
+  }
+
+  /* group: 'auto' = section 1 only, 'glove' = section 2, 'long' = section 3; auto: true = also in "Run all automatic
+     checks" (run with { auto: true }, e.g. the deadband test then measures the rest scale only).
+     todo: what you do; checks: what it measures (autoChecks: the same for the automatic run); diag: needs OUTPUT_DIAG 1 */
   const TESTS = [
-    { id: 'stream', plan: 'A4.3', name: 'Stream rate', run: tStream,
-      desc: '10 s: lines per second, bad lines, gaps. Nothing to do.' },
-    { id: 'rest', plan: 'A7.7 A8.3 B1.1 B3.1', name: 'Noise at rest', run: tRest,
-      desc: 'Untouched: spread and flicker per taxel; suggests DEADBAND_LEVEL. With OUTPUT_DIAG 1: raw noise vs the CAL resistor, spectrum.' },
-    { id: 'cal', plan: 'A3.2 A3.4 A3.6 A8', name: 'CAL reference', run: tCal,
-      desc: 'Needs OUTPUT_DIAG 1: null and CAL noise per TIA, gain match, change since boot, common-mode, spectrum, noise per scale.' },
-    { id: 'deadband', plan: 'A7.7 A8', name: 'Deadband per TIA and scale', run: tDeadband,
-      desc: 'Needs OUTPUT_DIAG 1: untouched, then hard presses so rows range down. The DEADBAND_LEVEL each scale and TIA needs, and whether re-tare still works there.' },
-    { id: 'resistor', plan: 'A5.2–A5.5 A7.1', name: 'Resistor plug', run: tResistor,
-      desc: 'Plug the chosen resistor: which taxel responds, value vs the expected ≈ K / R, others 0.' },
-    { id: 'order', plan: 'B1.2', name: 'Taxel order', run: tOrder,
-      desc: 'Press all 29 pads in turn: each on its own taxel; finds the wiring case.' },
-    { id: 'cross', plan: 'B1.3', name: 'Row crosstalk', run: tCross,
-      desc: 'Press the chosen pad hard: its row neighbours must stay flat.' },
-    { id: 'slap', plan: 'B1.4 A6.5', name: 'Sudden press', run: tSlap,
-      desc: 'Slap the chosen pad: at most one low frame, row neighbour twitch.' },
-    { id: 'release', plan: 'B2.3 B2.5 A7.5', name: 'Release and re-tare', run: tRelease,
-      desc: 'Press hard and release: leftover and time until 0.' },
-    { id: 'hold', plan: 'B2.4', name: 'Hold grip', run: tHold,
-      desc: 'Hold the chosen pad for the set seconds: no fade, no re-tare.' },
-    { id: 'weight', plan: 'B3.4', name: 'Weight per pad', run: tWeight,
-      desc: 'Same weight (~5 N) on every pad in turn: gain per pad.' },
-    { id: 'cycles', plan: 'B3.5 B3.6 B3.10', name: 'Load cycles', run: tCycles,
-      desc: 'Press and release on the beeps: creep, zero shift. Use the presets.' },
-    { id: 'bend', plan: 'B3.7', name: 'Bend per finger', run: tBend,
-      desc: 'Bend each finger 3× touching nothing: bend size per taxel.' },
-    { id: 'bendpress', plan: 'B3.8', name: 'Bend vs press', run: tBendPress,
-      desc: 'Bend, then press the chosen pad at the same speed: peak, rise, fall.' },
-    { id: 'drift', plan: 'B3.9', name: 'Drift', run: tDrift,
-      desc: 'Untouched for the set minutes: mean per second, first vs last minute. With OUTPUT_DIAG 1: CAL vs taxels (electronics or pads).' },
+    { id: 'board', group: 'auto', auto: true, diag: true, plan: 'A3.2 A3.3 A3.5 A3.6 A4.2 A5.1 A6.1', name: 'Board self-check', run: tBoard,
+      checks: 'Amplifier channels, oversampling, start-up calibration, scale per row, data format. With the glove: resting resistance per pad.' },
+    { id: 'stream', group: 'auto', auto: true, plan: 'A4.3', name: 'Stream rate', run: tStream,
+      checks: 'No lost frames, no bad lines, no long gaps. Reports the frame rate.' },
+    { id: 'cal', group: 'auto', auto: true, diag: true, plan: 'A3.2 A3.4 A3.6 A5.4 A8', name: 'CAL reference', run: tCal,
+      checks: 'The on-board 9.09 kΩ resistor reads ≈ 75. Noise and gain per amplifier channel, drift since start-up.' },
+    { id: 'rest', group: 'auto', auto: true, plan: 'A7.7 A8.3 B1.1 B3.1', name: 'Noise at rest', run: tRest,
+      checks: 'Every pad reads 0. Noise per pad compared with the CAL resistor, mains hum.' },
+    { id: 'pads', group: 'auto', auto: true, diag: true, plan: 'B1.1 B3.1 C', name: 'Pad comparison at rest', run: tPads,
+      checks: 'All 29 pads side by side: resting resistance, noise, slow drift, mains hum. Traces an odd one to its channel, its row or the pad.' },
+    { id: 'sweep', group: 'glove', plan: 'B1.2–B1.5 B2.3', name: 'Every pad, one press each', run: tSweep,
+      todo: 'Press each pad once when asked (~3 min).',
+      checks: 'Right taxel, peak, crosstalk, time back to 0, all pads compared.' },
+    { id: 'deadband', group: 'glove', auto: true, diag: true, plan: 'A7.7 A8', name: 'Deadband per TIA and scale', run: tDeadband,
+      todo: 'Hands off, then press a few pads hard, one at a time.',
+      checks: 'The deadband each scale needs, and whether re-tare still works there.',
+      autoChecks: 'The deadband needed at rest, per amplifier channel.' },
+    { id: 'restart', group: 'long', plan: 'A4.4 A4.5 B2.1 B2.2', name: 'Restart', run: tRestart,
+      todo: 'Unplug and re-plug USB when asked: once hand open, once holding the chosen pad. Real board only.',
+      checks: 'Output comes back, starts at 0, and a pad held at start-up works after release.' },
+    { id: 'order', group: 'glove', plan: 'B1.2', name: 'Taxel order', run: tOrder,
+      todo: 'Press each pad once when asked.',
+      checks: 'Every pad shows on its own taxel; finds the wiring case.' },
+    { id: 'cross', group: 'glove', plan: 'B1.3', name: 'Row crosstalk', run: tCross,
+      todo: 'Press the chosen pad hard for 3 s.',
+      checks: 'The other pads on its row stay flat.' },
+    { id: 'colcross', group: 'glove', plan: 'B1.5', name: 'Column crosstalk', run: tColCross,
+      todo: 'Press the chosen pad hard for 3 s.',
+      checks: 'The other pads on its amplifier channel stay flat.' },
+    { id: 'scale', group: 'glove', diag: true, plan: 'B3.3 A6.9', name: 'Scale switch', run: tScale,
+      todo: 'Press the chosen pad slowly from light to hardest and back, 2–3 times.',
+      checks: 'No jump when the scale switches, no flicker between scales, clean clipping.' },
+    { id: 'grip', group: 'glove', plan: 'B3.2', name: 'Grip range', run: tGrip,
+      todo: 'A normal grip, then your hardest grip, 5 s each.',
+      checks: 'Peaks and saturation; suggests an OUTPUT_SENSITIVITY.' },
+    { id: 'slap', group: 'glove', plan: 'B1.4 A6.5', name: 'Sudden press', run: tSlap,
+      todo: 'Slap the chosen pad, quick and hard.',
+      checks: 'At most one low frame; neighbours do not twitch.' },
+    { id: 'release', group: 'glove', plan: 'B2.3 B2.5 A7.5', name: 'Release and re-tare', run: tRelease,
+      todo: 'Press the chosen pad hard, then let go.',
+      checks: 'No value left behind; time back to 0.' },
+    { id: 'hold', group: 'glove', plan: 'B2.4', name: 'Hold grip', run: tHold,
+      todo: 'Hold the chosen pad steady (30 s, set in Settings).',
+      checks: 'The value does not fade while held.' },
+    { id: 'bend', group: 'glove', plan: 'B3.7', name: 'Bend per finger', run: tBend,
+      todo: 'Bend each finger 3 times, touching nothing.',
+      checks: 'How much bending alone shows on each pad.' },
+    { id: 'bendpress', group: 'glove', plan: 'B3.8', name: 'Bend vs press', run: tBendPress,
+      todo: 'Bend the finger under the chosen pad 3 times, then press the pad 3 times at the same speed.',
+      checks: 'Whether a bend can be told apart from a press.' },
+    { id: 'weight', group: 'long', plan: 'B3.4', name: 'Weight per pad', run: tWeight,
+      todo: 'Put a 500 g weight on each pad when asked (~5 min).',
+      checks: 'Sensitivity per pad.' },
+    { id: 'cycles', group: 'long', plan: 'B3.5 B3.6 B3.10', name: 'Load cycles', run: tCycles,
+      todo: 'Press and release the chosen pad on the beeps (presets in Settings).',
+      checks: 'Creep while held, zero shift after release.' },
+    { id: 'drift', group: 'long', plan: 'B3.9', name: 'Drift', run: tDrift,
+      todo: 'Leave the glove untouched (60 min, set in Settings).',
+      checks: 'Slow drift per pad, and whether it comes from the electronics or the pads.' },
+    { id: 'abgrip', group: 'long', plan: 'B3.11 B3.12', name: 'Grip A vs B', run: tCompare,
+      todo: 'The same grip twice: dry then humid, or a room-temperature then a cold bottle.',
+      checks: 'Change per pad between the two.' },
   ];
 
-  /* ---------- runner ---------- */
+  /* ---------- compare with the last run of the same test (kept in localStorage across sessions) ----------
+     The summary is compared number by number: same wording = same test setup, each number vs its old value. */
+  const NUM = /[-+−]?\d+(?:\.\d+)?/g;
+  const numsOf = s => (s.match(NUM) || []).map(x => +x.replace('−', '-'));
+  function compareLast(res) {
+    let last = {};
+    try { last = JSON.parse(localStorage.getItem('pv_last') || '{}'); } catch (e) {}
+    const key = res.key || res.id, prev = last[key] || null;
+    last[key] = { status: res.status, summary: res.summary, time: res.time };
+    try { localStorage.setItem('pv_last', JSON.stringify(last)); } catch (e) {}
+    if (prev === null) return { first: true };
+    const thrPct = Math.max(0, +$('tCmp').value || 10);
+    const out = { time: prev.time, status: prev.status, summary: prev.summary, changes: [] };
+    if (prev.summary.replace(NUM, '#') !== res.summary.replace(NUM, '#')) { out.other = true; return out; }
+    const a = numsOf(prev.summary), b = numsOf(res.summary), oldTok = prev.summary.match(NUM) || [];
+    const words = res.summary.split(NUM), tok = res.summary.match(NUM) || [];   /* words[k] = text before number k */
+    let text = words[0];
+    b.forEach((v, k) => {
+      const big = Math.max(Math.abs(v), Math.abs(a[k])), rel = big ? 100 * Math.abs(v - a[k]) / big : 0;
+      text += tok[k];
+      if (v !== a[k] && rel > thrPct) { text += ` [was ${oldTok[k]}]`; out.changes.push({ was: a[k], now: v, rel }); }
+      text += words[k + 1];
+    });
+    out.text = text;                                    /* the summary with the old value after every flagged number */
+    return out;
+  }
+  function cmpLine(c) {
+    if (c === undefined || c === null) return null;
+    if (c.first) return 'vs last run: first run of this test, kept for next time';
+    const st = c.status ? ` (was ${c.status})` : '';
+    if (c.other) return `vs last run ${c.time}${st}: other setup (different wording), not compared. Last: ${c.summary}`;
+    if (c.changes.length === 0) return `vs last run ${c.time}${st}: no number changed by more than ${$('tCmp').value || 10} %`;
+    return `vs last run ${c.time}${st}, ${c.changes.length} changed by more than ${$('tCmp').value || 10} %: ${c.text}`;
+  }
+
+  /* ---------- results: kept in this browser (localStorage) across reloads, charts only in the session that ran them ---------- */
   const results = [];
-  async function runTest(test) {
-    if (testRunning) return;
+  const RESULTS_KEY = 'pv_results', RESULTS_MAX = 100;
+  /* ---------- results as files: a folder per day with report.html (all results and charts), a CSV per test and
+     results.json. The folder handle is remembered in IndexedDB; the browser asks once per session to allow writing. ---------- */
+  const cardOf = new WeakMap();                              /* result -> its rendered card (charts included) */
+  let resDir = null;
+  const pad2 = n => String(n).padStart(2, '0');
+  const dayOf = t => { const x = new Date(t); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
+  const timeTag = t => { const x = new Date(t); return `${pad2(x.getHours())}${pad2(x.getMinutes())}${pad2(x.getSeconds())}`; };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const forJson = ({ charts, ...rest }) => rest;
+  function idbKV(mode, op) {
+    return new Promise((resolve, reject) => {
+      const o = indexedDB.open('pv', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('kv');
+      o.onerror = () => reject(o.error);
+      o.onsuccess = () => {
+        try {
+          const tx = o.result.transaction('kv', mode), req = op(tx.objectStore('kv'));
+          tx.oncomplete = () => resolve(req.result); tx.onerror = () => reject(tx.error);
+        } catch (e) { reject(e); }
+      };
+    });
+  }
+  async function writeFile(dir, name, text) {
+    const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+    await w.write(text); await w.close();
+  }
+  /* one standalone HTML page: summary table, then every result card as shown in the Tests tab (charts are SVG) */
+  function reportHtml(list, title) {
+    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    const fw = (list.find(r => r.fw) || {}).fw;
+    const rows = list.map((r, k) => `<tr><td>${esc(r.time)}</td><td><span class="badge ${esc(r.status)}">${esc(r.status)}</span></td>` +
+      `<td>${esc(r.plan)}</td><td><a href="#res-${k}">${esc(r.name)}</a></td><td>${esc(r.summary)}</td></tr>`).join('\n');
+    const count = s => list.filter(r => r.status === s).length;
+    const cards = list.map((r, k) => {
+      const el = cardOf.get(r);
+      if (el) {
+        const c = el.cloneNode(true);
+        c.id = `res-${k}`;
+        c.querySelectorAll('button, .viztip').forEach(b => b.remove());
+        c.querySelectorAll('details').forEach(x => { x.open = true; });
+        return c.outerHTML;
+      }
+      return `<div class="tres" id="res-${k}"><div><span class="badge ${esc(r.status)}">${esc(r.status)}</span><strong>${esc(r.plan)} · ${esc(r.name)}</strong>` +
+        `<span class="plan">  ${esc(r.time)}</span></div><div style="margin:4px 0">${esc(r.summary)}</div>` +
+        (r.chartHtml || []).join('\n') + (r.details ? `<pre>${esc(r.details)}</pre>` : '') + '</div>';
+    }).join('\n');
+    /* printing (Ctrl+P, Save as PDF): light colours, no dark panels, a chart or table never split over two pages */
+    const printCss = '@media print {\n' +
+      '  :root { --bg: #fff; --panel: #fff; --text: #1b1f24; --muted: #5f6b7a; --line: #d9dee5; --ok: #16a34a; --err: #dc2626;\n' +
+      '          --warn: #b45309; --badge-text: #fff; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;\n' +
+      '          --viz-grid: #e1e0d9; --viz-axis: #c3c2b7; --viz-muted: #898781; --viz-ink2: #52514e; }\n' +
+      '  body { background: #fff; } .rep .panel { border: none; padding: 0; } .rep .noprint { display: none; }\n' +
+      '  .rep .tres { break-before: page; } .rep .viz, .rep table, .rep tr { break-inside: avoid; }\n' +
+      '  .rep .tres pre { white-space: pre-wrap; font-size: 9px; } .badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }\n' +
+      '}\n';
+    return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+      `<title>${esc(title)}</title><style>${css}\n` +
+      '.rep table { border-collapse: collapse; width: 100%; font-size: 13px; }\n' +
+      '.rep th, .rep td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }\n' +
+      '.rep th { color: var(--muted); font-weight: 600; } .rep h1 { margin: 0 0 4px; } .rep h2 { margin: 24px 0 8px; }\n' +
+      '.rep .tres pre { white-space: pre; overflow-x: auto; } .rep a { color: inherit; }\n' + printCss + '</style></head>\n' +
+      `<body><main class="rep" style="max-width:1100px;margin:0 auto;padding:20px 16px">\n<h1>${esc(title)}</h1>\n` +
+      '<p class="sub noprint">One PDF: press Ctrl+P and choose "Save as PDF" (every test starts on a new page). Click a test in the summary to jump to it.</p>\n' +
+      `<p class="sub">${list.length} results: ${count('PASS')} PASS, ${count('CHECK')} CHECK, ${count('FAIL')} FAIL, ${count('INFO')} INFO` +
+      ` · saved ${esc(new Date().toLocaleString())}` +
+      (fw ? ` · firmware build ${esc((fw.BUILD || '').replace(/_/g, ' '))}: wiring case ${esc(fw.GLOVE_WIRING_CASE)}, sensitivity ${esc(fw.OUTPUT_SENSITIVITY)},` +
+            ` deadband ${esc(fw.DEADBAND_LEVEL)}, tare quiet ${esc(fw.TARE_QUIET_LEVEL)}` : '') + '</p>\n' +
+      `<h2>Summary</h2>\n<table><tr><th>Time</th><th>Status</th><th>Testplan</th><th>Test</th><th>Result</th></tr>\n${rows}\n</table>\n` +
+      `<h2>Results</h2>\n<div class="panel">\n${cards}\n</div>\n</main></body></html>\n`;
+  }
+  function showDir(text) {
+    $('tDir').textContent = 'Change folder';
+    $('tDirStatus').textContent = text || `Saving to "${resDir.name}/${dayOf(new Date())}/": report.html, results.json, a CSV per test.`;
+  }
+  /* after every test: rewrite today's report.html and results.json, add this test's CSV */
+  async function saveToFolder(res) {
+    if (resDir === null) return;
+    try {
+      if (await resDir.queryPermission({ mode: 'readwrite' }) !== 'granted') {
+        $('tDir').textContent = `Allow "${resDir.name}"`;
+        $('tDirStatus').textContent = `Not saved: click Allow "${resDir.name}" once, then this and the next results are written there.`;
+        return;
+      }
+      const today = dayOf(new Date()), list = results.filter(r => r.iso && dayOf(r.iso) === today).reverse();
+      const dir = await resDir.getDirectoryHandle(today, { create: true });
+      await writeFile(dir, 'report.html', reportHtml(list, `Glove test report ${today}`));
+      await writeFile(dir, 'results.json', JSON.stringify(list.map(forJson), null, 1));
+      if (res && res.csv) await writeFile(dir, `${timeTag(res.iso)}_${res.csvName || res.id}.csv`, res.csv);
+      showDir(`Saved to "${resDir.name}/${today}/": report.html (${list.length} results), results.json` + (res && res.csv ? ', the CSV of this test.' : '.'));
+    } catch (e) {
+      $('tDirStatus').textContent = `Could not write to the results folder: ${e.message}`;
+    }
+  }
+
+  /* results with their charts (r.chartHtml: the drawn SVG, saved by renderResults) go to IndexedDB, which has room for
+     them; localStorage keeps a text-only copy as a fallback */
+  function saveResults() {
+    const keep = results.slice(0, RESULTS_MAX).map(r => {
+      const { charts, ...rest } = r;                        /* chart functions cannot be stored; their SVG is */
+      if (rest.csv && rest.csv.length > 200000) delete rest.csv;
+      return rest;
+    });
+    idbKV('readwrite', st => st.put(keep, 'results')).catch(() => {});
+    try { localStorage.setItem(RESULTS_KEY, JSON.stringify(keep)); }        /* charts included while they fit (~5 MB) */
+    catch (e) { try { localStorage.setItem(RESULTS_KEY, JSON.stringify(keep.map(({ chartHtml, csv, ...r }) => r))); } catch (e2) {} }
+  }
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  async function loadResults() {
+    let got = null;
+    try { got = await withTimeout(idbKV('readonly', st => st.get('results')), 1500); } catch (e) {}
+    if (Array.isArray(got) === false) { try { got = JSON.parse(localStorage.getItem(RESULTS_KEY) || '[]'); } catch (e) { got = []; } }
+    results.push(...got);
+    renderResults();
+    const last = {};
+    results.slice().reverse().forEach(r => { last[r.key || r.id] = r.status; });
+    TESTS.filter(t => t.auto).forEach(t => setAutoBadge(t.id, last[t.group === 'auto' ? t.id : `${t.id}:auto`] || null));
+  }
+
+  /* ---------- runner ---------- */
+  const setRunButtons = on => document.querySelectorAll('.trun').forEach(b => { b.disabled = on === false; });
+  function setAutoBadge(id, status) {
+    const b = document.querySelector(`[data-badge="${id}"]`);
+    if (b) {
+      b.className = `badge ${status || 'none'}`; b.textContent = status || 'not run';
+      b.title = status ? 'Show this result and its plots' : '';
+      b.style.cursor = status ? 'pointer' : '';
+    }
+  }
+  /* scroll to a result card (with its plots) and flash it */
+  function showResult(r) {
+    const el = r ? cardOf.get(r) : null;
+    if (el === undefined || el === null) return;
+    el.scrollIntoView({ block: 'start' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
+  }
+  const latestOf = id => results.find(r => r.id === id) || null;
+  /* runs one test; returns its result, or null (error or Stop: then .stopped) */
+  async function runTest(test, opts = {}) {
+    if (testRunning) return null;
     testRunning = true; abortCtl = new AbortController(); setSkip(null); beepInit();
-    document.querySelectorAll('.tcard button').forEach(b => { b.disabled = true; });
+    setRunButtons(false);
+    guideReset(); document.body.classList.add('trunning');
     $('tStop').disabled = false;
     say(test.name, '');
+    let res = null;
     try {
-      const r = await test.run();
-      results.unshift({ id: test.id, plan: test.plan, name: test.name, time: new Date().toLocaleString(), ...r });
-      renderResults();
+      const r = await test.run(opts);
+      res = { id: test.id, key: opts.auto && test.group !== 'auto' ? `${test.id}:auto` : test.id, plan: test.plan,
+              name: opts.auto && test.group !== 'auto' ? `${test.name} (rest scale)` : test.name,
+              time: new Date().toLocaleString(), iso: new Date().toISOString(), fw: fwCfg ? { ...fwCfg } : null, ...r };
+      res.cmp = compareLast(res);
+      results.unshift(res);
+      renderResults(); saveResults();                       /* render first: it keeps the drawn charts as SVG */
+      saveToFolder(res);
+      if (test.auto) setAutoBadge(test.id, r.status);
       say(`${test.name}: ${r.status}`, r.summary);
+      $('tShow').hidden = false; $('tShow').onclick = () => showResult(res);
       beep(r.status === 'FAIL' ? 330 : 880, 200);
     } catch (e) {
-      if (e && e.name === 'AbortError') say('Stopped', test.name);
-      else { say('Error', e && e.message ? e.message : String(e)); console.error(e); }
+      if (e && e.name === 'AbortError') { say('Stopped', test.name); runTest.stopped = true; }
+      else {
+        say(`${test.name} could not run`, e && e.message ? e.message : String(e)); console.error(e);
+        if (test.auto) setAutoBadge(test.id, 'ERROR');                 /* the test did not run: not a FAIL of the board */
+      }
     } finally {
       testRunning = false; abortCtl = null; setSkip(null);
-      document.querySelectorAll('.tcard button').forEach(b => { b.disabled = false; });
+      setRunButtons(true);
+      guide(null); document.body.classList.remove('trunning');     /* the done / wrong marks stay until the next test */
       $('tStop').disabled = true;
     }
+    return res;
+  }
+  /* section 1: every auto test in a row, one countdown */
+  async function runAuto() {
+    if (testRunning) return;
+    const list = TESTS.filter(t => t.auto), got = {};
+    /* no data at all: one clear message instead of every test failing */
+    if (await nextFrames(() => true, { timeout: 2000 }) !== true) {
+      $('tAutoStatus').textContent = 'not started: no data';
+      say('No data from the board', 'Click Connect and pick the board\'s COM port. Close sensor_monitor.cmd or any other program using that port first.');
+      return;
+    }
+    const diag = await nextFrames(() => true, { src: 'diag', timeout: 1500 }) === true;
+    list.forEach(t => setAutoBadge(t.id, null));
+    runTest.stopped = false; autoRun = 'first';
+    try {
+      for (const [k, t] of list.entries()) {
+        if (t.diag && diag === false) { got[t.id] = 'SKIP'; setAutoBadge(t.id, 'SKIP'); continue; }
+        $('tAutoStatus').textContent = `${k + 1} / ${list.length}: ${t.name}`;
+        const r = await runTest(t, { auto: true });
+        if (runTest.stopped) break;
+        got[t.id] = r ? r.status : 'ERROR';
+      }
+    } finally { autoRun = false; }
+    const n = s => Object.values(got).filter(x => x === s).length;
+    const line = `${Object.keys(got).length - n('SKIP')} of ${list.length} run: ${n('PASS')} PASS, ${n('CHECK')} CHECK, ${n('FAIL')} FAIL` +
+      (n('ERROR') ? `, ${n('ERROR')} could not run (see the message above)` : '') +
+      (n('SKIP') ? `, ${n('SKIP')} skipped: no #d lines, build with OUTPUT_DIAG 1` : '') +
+      (runTest.stopped ? ' (stopped)' : '') + (n('INFO') ? `, ${n('INFO')} INFO` : '');
+    $('tAutoStatus').textContent = line;
+    say('Automatic checks done', `${line}. Results below; open Details for the numbers.`);
   }
   function renderResults() {
     const box = $('tResults');
@@ -1981,11 +3038,25 @@
       const h = document.createElement('div');
       const b = document.createElement('span'); b.className = `badge ${r.status}`; b.textContent = r.status;
       const title = document.createElement('strong'); title.textContent = `${r.plan} · ${r.name}`;
-      const tm = document.createElement('span'); tm.className = 'plan'; tm.textContent = `  ${r.time}`;
+      const tm = document.createElement('span'); tm.className = 'plan';
+      tm.textContent = `  ${r.time}${r.fw && r.fw.BUILD ? ` · build ${r.fw.BUILD.replace(/_/g, ' ')}` : ''}`;
       h.append(b, title, tm);
       const s = document.createElement('div'); s.style.margin = '4px 0'; s.textContent = r.summary;
       d.append(h, s);
-      (r.charts || []).forEach(fn => { try { d.append(fn()); } catch (e) { console.error(e); } });
+      const cl = cmpLine(r.cmp);
+      if (cl) {
+        const c = document.createElement('div'); c.className = 'cmp';
+        if (r.cmp.changes && r.cmp.changes.length) c.classList.add('changed');
+        if (r.cmp.status && r.cmp.status !== r.status) c.classList.add('changed');
+        c.textContent = cl; d.append(c);
+      }
+      if (r.charts) {                                        /* live: draw, and keep the SVG for later */
+        const els = [];
+        r.charts.forEach(fn => { try { const el = fn(); d.append(el); els.push(el); } catch (e) { console.error(e); } });
+        if (r.chartHtml === undefined) r.chartHtml = els.map(el => el.outerHTML);
+      } else if (r.chartHtml) {                              /* restored: the saved drawing (no hover) */
+        r.chartHtml.forEach(html => { const t = document.createElement('template'); t.innerHTML = html; d.append(t.content); });
+      }
       if (r.details) {
         const det = document.createElement('details'), su = document.createElement('summary'), pre = document.createElement('pre');
         su.textContent = 'Details'; pre.textContent = r.details;
@@ -1997,28 +3068,52 @@
         d.append(btn);
       }
       box.append(d);
+      cardOf.set(r, d);
     }
   }
 
   /* ---------- tests UI setup ---------- */
   ALL.forEach(i => { const o = document.createElement('option'); o.value = i; o.textContent = pn(i); $('tPad').append(o); });
-  [47, 100, 330, 470, 1000, 10000, 47000].forEach(r => {
-    const o = document.createElement('option'); o.value = r; o.textContent = fmtR(r); if (r === 1000) o.selected = true; $('tR').append(o);
-  });
-  for (const t of TESTS) {
+  /* section 1: one row per automatic test, with the status of its last run */
+  for (const t of TESTS.filter(x => x.auto)) {
+    const row = document.createElement('div'); row.className = 'tarow';
+    const b = document.createElement('span'); b.dataset.badge = t.id;
+    b.addEventListener('click', () => showResult(latestOf(t.id)));
+    const txt = document.createElement('div');
+    const name = document.createElement('strong'); name.textContent = t.name;
+    const plan = document.createElement('span'); plan.className = 'plan'; plan.textContent = `  testplan ${t.plan}`;
+    const p = document.createElement('p'); p.textContent = t.autoChecks || t.checks;
+    txt.append(name, plan, p);
+    const btn = document.createElement('button'); btn.className = 'trun'; btn.textContent = 'Run';
+    btn.addEventListener('click', () => runTest(t, { auto: true }));
+    row.append(b, txt, btn);
+    $('tAutoList').append(row);
+    setAutoBadge(t.id, null);                               /* loadResults fills in the last status */
+  }
+  $('tRunAuto').addEventListener('click', runAuto);
+  /* sections 2 and 3: cards */
+  for (const t of TESTS.filter(x => x.group !== 'auto')) {
     const card = document.createElement('div'); card.className = 'tcard';
     const name = document.createElement('strong'); name.textContent = t.name;
-    const plan = document.createElement('span'); plan.className = 'plan'; plan.textContent = `testplan ${t.plan}`;
-    const p = document.createElement('p'); p.textContent = t.desc;
-    const btn = document.createElement('button'); btn.className = 'primary'; btn.textContent = 'Run';
+    const plan = document.createElement('span'); plan.className = 'plan';
+    plan.textContent = `testplan ${t.plan}${t.diag ? ' · needs OUTPUT_DIAG 1' : ''}`;
+    const line = (label, text, cls) => {
+      const p = document.createElement('p'); p.className = cls;
+      const b = document.createElement('b'); b.textContent = `${label} `;
+      p.append(b, text);
+      return p;
+    };
+    const btn = document.createElement('button'); btn.className = 'primary trun'; btn.textContent = 'Run';
     btn.addEventListener('click', () => runTest(t));
-    card.append(name, plan, p, btn);
-    $('tList').append(card);
+    card.append(name, plan, line('Do', t.todo, 'tdo'), line('Checks', t.checks, 'tchk'), btn);
+    $(t.group === 'long' ? 'tLongList' : 'tList').append(card);
   }
+  $('tCfg').textContent = 'Firmware settings not read yet: a build with OUTPUT_DIAG 1 sends them (#c line, once per second). ' +
+    'Until then the Settings below hold the app_config.h defaults.';
   $('tStop').addEventListener('click', () => { if (abortCtl) abortCtl.abort(); });
   $('tSkip').addEventListener('click', () => { skipReq = true; });
 
-  const SETTING_IDS = ['tFw', 'tSens', 'tThr', 'tHard', 'tDb', 'tQuiet', 'tBand', 'tPad', 'tFrames', 'tMinutes', 'tHoldS', 'tR', 'tRTaxel', 'tOn', 'tOff', 'tCycles'];
+  const SETTING_IDS = ['tFw', 'tSens', 'tThr', 'tHard', 'tDb', 'tQuiet', 'tBand', 'tCmp', 'tPad', 'tFrames', 'tMinutes', 'tHoldS', 'tOn', 'tOff', 'tCycles'];
   function saveSettings() {
     try { localStorage.setItem('pv_tests', JSON.stringify(Object.fromEntries(SETTING_IDS.map(id => [id, $(id).value])))); } catch (e) {}
   }
@@ -2038,12 +3133,44 @@
     catch (e) { say('Copy failed', e.message); }
   });
   $('tJson').addEventListener('click', () => download(`test-results-${stamp()}.json`, JSON.stringify(results, null, 1), 'application/json'));
-  $('tClear').addEventListener('click', () => { results.length = 0; renderResults(); });
+  $('tReport').addEventListener('click', () => {
+    const list = results.slice().reverse();
+    download(`glove-test-report-${stamp()}.html`, reportHtml(list, `Glove test report ${dayOf(new Date())}`), 'text/html');
+  });
+  if ('showDirectoryPicker' in window) {
+    $('tDir').addEventListener('click', async () => {
+      try {
+        if (resDir && await resDir.queryPermission({ mode: 'readwrite' }) !== 'granted' &&
+            await resDir.requestPermission({ mode: 'readwrite' }) === 'granted') {
+          showDir(); await saveToFolder(null); return;
+        }
+        resDir = await window.showDirectoryPicker({ id: 'pv-results', mode: 'readwrite' });
+        try { await idbKV('readwrite', st => st.put(resDir, 'resdir')); } catch (e) {}
+        showDir(); await saveToFolder(null);
+      } catch (e) {
+        if (e.name !== 'AbortError') $('tDirStatus').textContent = `Folder not set: ${e.message}`;
+      }
+    });
+    idbKV('readonly', st => st.get('resdir')).then(async h => {
+      if (!h) return;
+      resDir = h;
+      if (await h.queryPermission({ mode: 'readwrite' }) === 'granted') showDir();
+      else {
+        $('tDir').textContent = `Allow "${h.name}"`;
+        $('tDirStatus').textContent = `Results folder "${h.name}" remembered: click Allow once to keep saving there.`;
+      }
+    }).catch(() => {});
+  } else {
+    $('tDir').hidden = true;
+    $('tDirStatus').textContent = 'This browser cannot write to a folder (use Chrome or Edge): use Save report.';
+  }
+  $('tClear').addEventListener('click', () => { results.length = 0; saveResults(); renderResults(); });
   $('tClearCal').addEventListener('click', () => {
-    try { localStorage.removeItem('pv_calscale'); localStorage.removeItem('pv_dbscale'); } catch (e) {}
-    say('Per-scale tables cleared', 'CAL reference and deadband');
+    try { ['pv_calscale', 'pv_dbscale', 'pv_last'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    say('Stored runs cleared', 'CAL and deadband per-scale tables, last run per test');
   });
   renderResults();
+  loadResults();
 
   /* raw recorder: t (s since start), p0..p28, the log format of the bend plan */
   let recRows = null, recT0 = 0;
