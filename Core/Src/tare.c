@@ -103,3 +103,16 @@ void tare_apply(uint32_t value[TAXEL_COUNT])
         value[i] -= baseline[i];
     }
 }
+
+void tare_rescale(uint32_t num, uint32_t den)
+{
+    for (uint8_t i = 0; i < TAXEL_COUNT; i++)
+    {
+        baseline[i]   = (uint32_t)((uint64_t)baseline[i] * num / den);
+        window_ref[i] = (uint32_t)((uint64_t)window_ref[i] * num / den);
+    }
+    for (uint8_t g = 0; g < GROUP_COUNT; g++)
+    {
+        quiet_frames[g] = 0;                         /* new rest window at the new level */
+    }
+}

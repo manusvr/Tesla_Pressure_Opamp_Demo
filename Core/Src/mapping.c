@@ -2,6 +2,7 @@
 #include "sense.h"
 #include "ranging.h"
 #include "tare.h"
+#include "command.h"
 
 _Static_assert(DEADBAND_LEVEL < TARE_QUIET_LEVEL, "DEADBAND_LEVEL must be below TARE_QUIET_LEVEL");
 
@@ -143,6 +144,14 @@ static const taxel_cell_t taxel_cell[TAXEL_COUNT] =
 void mapping_frame_to_taxels(const scan_frame_t *f, uint16_t out[TAXEL_COUNT])
 {
     uint32_t value[TAXEL_COUNT];
+    static uint8_t last_sens = OUTPUT_SENSITIVITY;
+    uint8_t sens = command_sensitivity();                        /* read once: one level for the whole frame */
+
+    if (TARE_ENABLE && sens != last_sens)                        /* zero points to the new level: no jump */
+    {
+        tare_rescale(sense_drive(sens), sense_drive(last_sens));
+    }
+    last_sens = sens;
 
     for (uint8_t i = 0; i < TAXEL_COUNT; i++)
     {
@@ -150,8 +159,8 @@ void mapping_frame_to_taxels(const scan_frame_t *f, uint16_t out[TAXEL_COUNT])
         uint16_t null = f->null[taxel_cell[i].tia];
         uint16_t raw  = f->raw[taxel_cell[i].row][taxel_cell[i].tia];
 
-        /* pressed pad pulls raw below null; converted to OUTPUT_SENSITIVITY units so every scale gives the same value */
-        uint32_t step = (raw < null) ? (uint32_t)(null - raw) * sense_drive(OUTPUT_SENSITIVITY) / drive : 0;
+        /* pressed pad pulls raw below null; converted to the sensitivity's units so every scale gives the same value */
+        uint32_t step = (raw < null) ? (uint32_t)(null - raw) * sense_drive(sens) / drive : 0;
         value[i] = step * 4095U / SENSE_STEP_FULL;                /* largest trusted step = 4095 */
     }
 

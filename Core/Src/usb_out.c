@@ -74,7 +74,8 @@ void output_sensor_data(const uint16_t sensor_values[TAXEL_COUNT], const scan_fr
   int ret;
   for (size_t i = 0; i < TAXEL_COUNT; i++)
   {
-    ret = snprintf(&cdc_tx_buf[idx_char], sizeof(cdc_tx_buf) - idx_char, "%u ", sensor_values[i]);
+    /* "v0 v1 ... v28\r\n": a space between values, none after the last */
+    ret = snprintf(&cdc_tx_buf[idx_char], sizeof(cdc_tx_buf) - idx_char, (i == 0) ? "%u" : " %u", sensor_values[i]);
     if (ret < 0 || (size_t)ret >= sizeof(cdc_tx_buf) - idx_char)
     {
       return;

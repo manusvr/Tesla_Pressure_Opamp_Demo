@@ -5,9 +5,10 @@
 #include "ranging.h"
 
 #define SETTLE_US 300U                              /* minimum TIA settle time per step */
+#define CONV_US   316U                              /* one ADC reading: 128 x (92.5 + 12.5) cycles at 42.5 MHz */
 #define FRAME_US  (1000000U / SCAN_FRAMERATE)       /* 8333 us at 120 Hz */
 #define STEP_US   (FRAME_US / SCAN_STEPS)           /* steps spread over the frame: 757 us at 120 Hz */
-_Static_assert(STEP_US >= SETTLE_US, "SCAN_FRAMERATE too high: step shorter than TIA settle time");
+_Static_assert(STEP_US >= SETTLE_US + CONV_US, "SCAN_FRAMERATE too high: TIA settle + ADC reading do not fit in a step");
 _Static_assert(STEP_US <= 65536U, "TIM6 is 16-bit: SCAN_FRAMERATE too low");
 
 static scan_frame_t buffer[2];                         /* ISR fills one, main reads the other */
@@ -66,6 +67,17 @@ void scan_start(void)
     select_step(0);                                 
     __HAL_TIM_SET_AUTORELOAD(&htim6, STEP_US - 1U);
     HAL_TIM_Base_Start_IT(&htim6);
+}
+
+void scan_stop(void)
+{
+    HAL_TIM_Base_Stop_IT(&htim6);
+    mux_off();
+}
+
+uint16_t scan_read_delay_us(void)                   /* switch -> start of the reading in the scan */
+{
+    return STEP_US - CONV_US;
 }
 
 bool scan_frame_ready(void)

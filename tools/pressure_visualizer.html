@@ -80,6 +80,7 @@
   .seg button { border: 0; border-radius: 0; padding: 6px 16px; }
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .seglabel { color: var(--muted); }
   .cell .snd { font-size: 12px; opacity: .8; display: none; }
   body.drum .cell .snd { display: block; }
   .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
@@ -101,10 +102,23 @@
   body[data-tab="tests"] .layout { display: none; }
   body:not([data-tab="tests"]) .only-tests { display: none !important; }
   body[data-tab="tests"] main { max-width: 1100px; }
-  .tests { display: grid; gap: 16px; }
+  .tests { display: flex; flex-direction: column; gap: 16px; }   /* flex, not grid: a grid cell would stop the sticky prompt */
   .tests h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
   .tprompt { font-size: 24px; font-weight: 600; }
   .tsub { color: var(--muted); margin-top: 4px; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  .tguide { display: none; max-width: 560px; margin: 12px 0 0; }
+  .tguide.on { display: block; }
+  #tGlove { width: 100%; height: auto; display: block; border-radius: 8px; }
+  #tGlove .glovebg { fill: #ffffff; }
+  #tGlove circle { fill: rgba(255,255,255,.85); stroke: #8a94a3; stroke-width: 2; }
+  #tGlove circle.done { fill: #c9d1da; }
+  #tGlove circle.now { fill: var(--accent); stroke: var(--accent); }
+  #tGlove circle.ring { fill: none; stroke: var(--accent); stroke-width: 4; animation: tpulse 1s ease-in-out infinite; }
+  #tGlove text { font: 600 15px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; fill: #1b1f24; }
+  #tGlove text.now { fill: #fff; }
+  @keyframes tpulse { 50% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { #tGlove circle.ring { animation: none; } }
+  @media (prefers-color-scheme: dark) { #tGlove .glovebg { fill: #dfe3e8; } }
   .tset { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 14px; }
   .tset input, .tset select { width: 100%; font: inherit; padding: 5px 8px; border-radius: 6px;
                               border: 1px solid var(--line); background: var(--bg); color: var(--text); }
@@ -118,19 +132,19 @@
   .plan { color: var(--muted); font-size: 12px; }
   .tintro { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
   /* live hand next to the instructions; pinned to the top while a test runs */
-  .tpwrap { display: grid; grid-template-columns: 1fr minmax(240px, 380px); gap: 18px; align-items: start; }
+  .tpwrap { display: grid; grid-template-columns: 1fr minmax(280px, 520px); gap: 18px; align-items: start; }
   @media (max-width: 760px) { .tpwrap { grid-template-columns: 1fr; } }
   body.trunning .tpromptpanel { position: sticky; top: 0; z-index: 5; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
   #tGlove { width: 100%; height: auto; display: block; }
   #tGlove .glovebg { fill: #ffffff; }
   @media (prefers-color-scheme: dark) { #tGlove .glovebg { fill: #dfe3e8; } }
   #tGlove circle.tgpad { stroke: #ffffff; stroke-width: 3; }
-  #tGlove text { font-size: 17px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-  #tGlove .tgring { fill: none; stroke-width: 7; opacity: 0; }
+  #tGlove text { font-size: 24px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #tGlove .tgring { fill: none; stroke-width: 12; opacity: 0; }
   #tGlove .tgring.on { opacity: 1; stroke: var(--accent); animation: tgpulse 1s ease-in-out infinite; }
-  #tGlove .tgring.watch { opacity: .9; stroke: #5f6b7a; stroke-width: 4; stroke-dasharray: 9 7; }
-  #tGlove .tgring.ok { opacity: 1; stroke: #16a34a; stroke-width: 5; }
-  #tGlove .tgring.bad { opacity: 1; stroke: #dc2626; stroke-width: 5; }
+  #tGlove .tgring.watch { opacity: .9; stroke: #5f6b7a; stroke-width: 6; stroke-dasharray: 12 9; }
+  #tGlove .tgring.ok { opacity: 1; stroke: #16a34a; stroke-width: 7; }
+  #tGlove .tgring.bad { opacity: 1; stroke: #dc2626; stroke-width: 7; }
   @keyframes tgpulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .2; } }
   .tglegend { margin: 10px 0 0; color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
   .tglegend .k { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 3px solid; margin-right: -4px; }
@@ -194,6 +208,13 @@
     <button id="btnDisconnect" disabled>Disconnect</button>
     <button id="btnDemo">Demo data</button>
     <button id="btnPeak">Reset peaks</button>
+    <span class="seglabel">Sensitivity</span>
+    <span class="seg" id="sensSeg" role="group" aria-label="Board sensitivity"
+          title="Sends &quot;sens full|medium|light&quot; to the board (command.c); takes effect at the next frame">
+      <button data-sens="full" aria-pressed="false" disabled title="Full range: a 60 N press stays below 4095">Full</button>
+      <button data-sens="medium" aria-pressed="false" disabled title="~20 N reaches 4095">Medium</button>
+      <button data-sens="light" aria-pressed="false" disabled title="Most sensitive: ~5-10 N reaches 4095">Light</button>
+    </span>
     <span class="status"><span id="dot" class="dot"></span><span id="statusText">Not connected</span></span>
   </div>
   <p id="noSerial" class="warn" hidden>Web Serial is not available in this browser. Open this file in Chrome or Edge.</p>
@@ -285,6 +306,13 @@
         <div>
           <div class="tprompt" id="tPrompt">Connect, then start with 1 · Run all automatic checks</div>
           <div class="tsub" id="tSub">Then the glove tests in section 2. This line tells you what to do during a test; beeps mark start and release.</div>
+      <div class="tguide" id="tGuide">
+        <svg id="tGlove" viewBox="0 0 1374 1044" role="img" aria-label="Glove, the pad to press is highlighted">
+          <rect class="glovebg" width="1374" height="1044"/>
+          <image id="tGloveImg" href="glove.png" x="0" y="0" width="1374" height="1044" opacity=".3"/>
+          <g id="tGlovePads"></g>
+        </svg>
+      </div>
           <div class="bar" style="margin:10px 0 0">
             <button id="tSkip" disabled>Skip</button>
             <button id="tStop" disabled>Stop</button>
@@ -294,8 +322,8 @@
           <p class="tglegend"><span class="k on"></span> press this pad <span class="k watch"></span> keep this pad free
             <span class="k ok"></span> done <span class="k bad"></span> wrong taxel</p>
         </div>
-        <svg id="tGlove" viewBox="0 0 1374 1044" role="img" aria-label="Live glove: every pad coloured by its value, the pad to press ringed">
-          <rect class="glovebg" width="1374" height="1044" rx="24"/>
+        <svg id="tGlove" viewBox="-60 -40 1494 1124" role="img" aria-label="Live glove: every pad coloured by its value, the pad to press ringed">
+          <rect class="glovebg" x="-60" y="-40" width="1494" height="1124" rx="24"/>
           <image id="tGloveImg" href="glove.png" x="0" y="0" width="1374" height="1044" opacity=".3"/>
           <g id="tGlovePads"></g>
         </svg>
@@ -309,7 +337,11 @@
       <div class="bar" style="margin:0 0 8px"><button id="tRunAuto" class="primary trun">Run all automatic checks</button>
         <span class="status" id="tAutoStatus"></span></div>
       <div class="tauto" id="tAutoList"></div>
-      <p class="tintro" id="tCfg" style="margin:10px 0 0"></p>
+      <div class="bar" style="margin:12px 0 0">
+        <button id="tCfgPick">Read settings from app_config.h</button>
+        <span class="status" id="tCfgFile">Pick Core/Inc/app_config.h once (add Manus Core's ManusCore.PressureService.json for the hand side); it is re-read when you save it.</span>
+      </div>
+      <p class="tintro" id="tCfg" style="margin:6px 0 0"></p>
     </div>
 
     <div class="panel">
@@ -335,7 +367,7 @@
         <label>Wiring case (GLOVE_WIRING_CASE)
           <select id="tFw"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
         <label>Output sensitivity (OUTPUT_SENSITIVITY)
-          <select id="tSens"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label>
+          <select id="tSens"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
         <label>Tare hard level (TARE_HARD_LEVEL)<input id="tHard" type="number" min="1" value="1000"></label>
         <label>DEADBAND_LEVEL / TARE_QUIET_LEVEL / TARE_STABLE_BAND
           <span class="trio"><input id="tDb" type="number" min="0" value="5"><input id="tQuiet" type="number" min="1" value="22"><input id="tBand" type="number" min="0" value="1"></span></label>
@@ -345,6 +377,8 @@
         <label>Press threshold (counts)<input id="tThr" type="number" min="1" value="150"></label>
         <label>Compare with last run: flag changes above (%)<input id="tCmp" type="number" min="0" value="10"></label>
         <label>Rest tests: frames<input id="tFrames" type="number" min="100" value="1000"></label>
+        <label>Pad resistance in tables and CSV (an estimate from the ADC counts)
+          <select id="tShowR"><option value="0" selected>off: ADC counts only</option><option value="1">on: add R (estimate)</option></select></label>
         <label>Drift: minutes<input id="tMinutes" type="number" min="1" value="60"></label>
         <label>Hold grip: seconds<input id="tHoldS" type="number" min="5" value="30"></label>
         <label>Load cycles: on s / off s / count
@@ -574,13 +608,14 @@
 
   /* the artwork as drawn = left hand; right hand = mirrored left to right (pads keep their taxel) */
   const GLOVE_W = 1374;
-  let gloveEls = [];
+  let gloveEls = [], gloveMirror = false;
   function buildGlove(hand) {
     const mirror = hand === 'right';
+    gloveMirror = mirror;
     $('gloveImg').setAttribute('transform', mirror ? `translate(${GLOVE_W},0) scale(-1,1)` : '');
     $('glovePads').replaceChildren();
     gloveEls = TAXEL_NAME.map((name, t) => buildPad(name, t, mirror));
-    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hand === hand)));
+    document.querySelectorAll('.seg button[data-hand]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hand === hand)));
     try { localStorage.setItem('pv_hand', hand); } catch (e) {}
   }
   function buildPad(name, t, mirror) {
@@ -600,7 +635,7 @@
     c.style.fill = 'rgba(255,255,255,.85)'; v.style.fill = '#5f6b7a'; v.textContent = '–';
     return { c, v, ti };
   }
-  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => buildGlove(b.dataset.hand)));
+  document.querySelectorAll('.seg button[data-hand]').forEach(b => b.addEventListener('click', () => buildGlove(b.dataset.hand)));
   let savedHand = 'left';
   try { savedHand = localStorage.getItem('pv_hand') || 'left'; } catch (e) {}
   buildGlove(savedHand === 'right' ? 'right' : 'left');
@@ -676,6 +711,7 @@
     if (line[0] === '#') {
       if (line.startsWith('#d ')) { handleDiag(line); return; }      /* OUTPUT_DIAG line, see the Tests tab */
       if (line.startsWith('#c ')) { handleConfig(line); return; }    /* firmware settings, once per second with OUTPUT_DIAG */
+      if (line.startsWith('#t ')) { settleSubs.forEach(fn => fn(line)); return; }   /* settling capture, SETTLE_TEST */
       latestMeta.info = line; return;
     }
     const parts = line.split(/\s+/).map(Number);
@@ -749,12 +785,14 @@
     stopDemo();
     try {
       port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 115200 });     /* CDC ignores the baud rate */
+      await port.open({ baudRate: 1000000, dataBits: 8, parity: 'none', stopBits: 1, flowControl: 'none' });   /* spec: 1M 8N1, no flow control (CDC ignores it) */
       setStatus('Connected', 'on');
       $('btnConnect').disabled = true; $('btnDisconnect').disabled = false;
       readLoop();
+      sensOnConnect();
     } catch (e) {
-      setStatus('Connect failed: ' + e.message, 'err');
+      setStatus('Connect failed: ' + e.message + (e.name === 'NotFoundError' ? '' :
+        ' Is the port open in another program? Manus Core (PressureService, autoDetect) and sensor_monitor.cmd both take it.'), 'err');
       port = null;
     }
   });
@@ -800,6 +838,7 @@
     port = null;
     $('btnConnect').disabled = ('serial' in navigator) === false;
     $('btnDisconnect').disabled = true;
+    setSensEnabled(false);
     if ($('dot').className.includes('err') === false) setStatus('Not connected', '');
   }
 
@@ -855,6 +894,30 @@
   }
   /* simulated OUTPUT_DIAG line: null ~8192 with 50 Hz hum, CAL step ~790 at scale 4 drifting slowly,
      untouched cells ~30 below null; drive = 8 x CAL step per scale */
+  /* simulated settling capture: first-order TIA, tau 27 µs (null, CAL), 30–62 µs on the rows (glove lines);
+     row 5 TIA 2 has a pressed pad */
+  function demoSettle(cmd) {
+    if (cmd.startsWith('settle') === false) return;
+    const D = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 230, 260, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 3000];
+    const drv = [480, 1090, 2390, 5200, 6300], CONV = 316;
+    const lvl = (st, s, c) => (st === 10 ? 8192 - drv[s] / 8 : st === 9 ? 8192 : 8162 - (st === 5 && c === 2 ? drv[s] / 4 : 0));
+    const tau = st => (st < 9 ? 30 + 4 * st : 27);
+    const sw = [], out = ['#t hdr 441 3'];
+    if (cmd === 'settle') sw.push([0, 9, 0, 10, 0], [0, 9, 4, 10, 4], [0, 10, 4, 9, 4]);
+    for (let k = 1; k < 9; k++) sw.push([1, k - 1, 4, k, 4]);
+    sw.push([1, 8, 4, 9, 4], [1, 9, 4, 10, 4], [1, 10, 4, 0, 4]);
+    if (cmd === 'settle') for (let k = 0; k < 9; k++) sw.push([2, 10, 4, k, 4]);
+    for (const [g, a, sa, b, sb] of sw) for (const d of D) {
+      const v = [0, 1, 2, 3].map(c => {
+        const ta = tau(b), jump = lvl(a, sa, c) - lvl(b, sb, c);
+        const avg = lvl(b, sb, c) + jump * ta / CONV * Math.exp(-d / ta) * (1 - Math.exp(-CONV / ta));   /* reading averages over CONV */
+        return Math.round(3 * avg + (Math.random() - 0.5) * 6);
+      });
+      out.push(`#t ${g} ${a} ${sa} ${b} ${sb} ${d} ${v.join(' ')}`);
+    }
+    out.push('#t end');
+    out.forEach(l => handleLine(l));
+  }
   let demoN = 0, demoPress = false, demoSweep = false, demoRow0 = 4;
   function demoDiag() {
     const t = demoN++ / 120, hum = 1.5 * Math.sin(2 * Math.PI * 50 * t);
@@ -907,24 +970,58 @@
 
   /* "#c NAME=value NAME=value … BUILD=date_time": the app_config.h settings of the running build (usb_out.c).
      Fills in and locks the "From the firmware" settings, so they always match what is flashed. */
-  let fwCfg = null;
+  /* Settings come from (1) the board's "#c" line = what is flashed, else (2) app_config.h read from disk = what will be
+     flashed next. Both fill in and lock the "From the firmware" settings. fwCfg = the one in use. */
+  let fwCfg = null, boardCfg = null, fileCfg = null, fileCfgInfo = '';
+  let sensPick = null;                       /* "full" / "medium" / "light" once picked in the toolbar, else null */
   const CFG_TO_SETTING = { GLOVE_WIRING_CASE: 'tFw', OUTPUT_SENSITIVITY: 'tSens', TARE_HARD_LEVEL: 'tHard',
                            DEADBAND_LEVEL: 'tDb', TARE_QUIET_LEVEL: 'tQuiet', TARE_STABLE_BAND: 'tBand' };
-  function handleConfig(line) {
-    const c = {};
-    line.slice(3).trim().split(/\s+/).forEach(kv => { const k = kv.indexOf('='); if (k > 0) c[kv.slice(0, k)] = kv.slice(k + 1); });
-    if (fwCfg !== null && JSON.stringify(fwCfg) === JSON.stringify(c)) return;
+  const CFG_KEYS = ['GLOVE_WIRING_CASE', 'OUTPUT_SENSITIVITY', 'RANGING_ENABLE', 'RANGING_PER_ROW', 'TARE_ENABLE', 'TARE_PER_TAXEL',
+                    'TARE_QUIET_LEVEL', 'TARE_STABLE_BAND', 'TARE_QUIET_MS', 'TARE_HARD_LEVEL', 'TARE_COOLDOWN_MS',
+                    'DEADBAND_ENABLE', 'DEADBAND_LEVEL', 'CAL_SCALE_ENABLE', 'SCAN_FRAMERATE', 'OUTPUT_DIAG'];
+  function applyConfig() {
+    const c = boardCfg || fileCfg;
+    if (c === null) return;
     fwCfg = c;
+    const from = boardCfg ? 'the running build (#c line)' : fileCfgInfo;
     for (const key in CFG_TO_SETTING) {
       if (c[key] === undefined) continue;
       const el = $(CFG_TO_SETTING[key]);
       el.value = key === 'DEADBAND_LEVEL' && c.DEADBAND_ENABLE === '0' ? '0' : c[key];
-      el.disabled = true; el.title = 'from the firmware (#c line)';
+      el.disabled = true; el.title = `from ${from}`;
     }
     const on = k => (c[k] === '1' ? 'on' : 'off');
-    $('tCfg').textContent = `Settings from the running build ${(c.BUILD || '').replace(/_/g, ' ')}: wiring case ${c.GLOVE_WIRING_CASE}, ` +
+    let txt = `Settings from ${boardCfg ? `the running build ${(c.BUILD || '').replace(/_/g, ' ')}` : fileCfgInfo}: wiring case ${c.GLOVE_WIRING_CASE}, ` +
       `sensitivity ${c.OUTPUT_SENSITIVITY}, ${c.SCAN_FRAMERATE} Hz, ranging ${on('RANGING_ENABLE')}${c.RANGING_PER_ROW === '1' ? ' per row' : ''}, ` +
-      `tare ${on('TARE_ENABLE')}, deadband ${on('DEADBAND_ENABLE')} (${c.DEADBAND_LEVEL}), CAL scaling ${on('CAL_SCALE_ENABLE')}.`;
+      `tare ${on('TARE_ENABLE')} (quiet ${c.TARE_QUIET_LEVEL}, band ${c.TARE_STABLE_BAND}), deadband ${on('DEADBAND_ENABLE')} (${c.DEADBAND_LEVEL}), ` +
+      `CAL scaling ${on('CAL_SCALE_ENABLE')}.`;
+    if (boardCfg === null) txt += ' These are the file\'s values: after a change, build and flash before testing.';
+    if (boardCfg && fileCfg) {
+      const diff = CFG_KEYS.filter(k => fileCfg[k] !== undefined && boardCfg[k] !== undefined && fileCfg[k] !== boardCfg[k]);
+      if (diff.length) txt += ` app_config.h differs from the flashed build (${diff.map(k => `${k} ${boardCfg[k]} → ${fileCfg[k]}`).join(', ')}): build and flash.`;
+    }
+    if (sensPick !== null) {                 /* the toolbar switched the board: keep that level, not the start-up one */
+      $('tSens').value = String(sensLevel(sensPick));
+      txt += ` Board switched to sensitivity ${sensPick} (${sensLevel(sensPick)}) from the toolbar.`;
+    }
+    $('tCfg').textContent = txt;
+    showSens();
+  }
+  function handleConfig(line) {
+    const c = {};
+    line.slice(3).trim().split(/\s+/).forEach(kv => { const k = kv.indexOf('='); if (k > 0) c[kv.slice(0, k)] = kv.slice(k + 1); });
+    if (boardCfg !== null && JSON.stringify(boardCfg) === JSON.stringify(c)) return;
+    boardCfg = c;
+    applyConfig();
+  }
+  /* "#define NAME 123" lines of app_config.h, comments removed */
+  function parseAppConfig(text) {
+    const c = {};
+    text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').split('\n').forEach(l => {
+      const m = l.match(/^\s*#define\s+([A-Z0-9_]+)\s+(-?\d+)\b/);
+      if (m) c[m[1]] = String(+m[2]);
+    });
+    return c;
   }
   const cfgFps = () => (fwCfg && +fwCfg.SCAN_FRAMERATE) || 120;
 
@@ -1015,6 +1112,251 @@
     let quiet = 0;
     return nextFrames(v => { quiet = max(v) < S().thr / 2 ? quiet + 1 : 0; return quiet >= 12; },
                       { skippable: true, onSkip: () => true });
+  }
+
+  /* ---------- settling capture: "#t" lines (SETTLE_TEST 1), testplan A3.7 B1.6 B1.7 ---------- */
+  const settleSubs = new Set();            /* fn(line) per "#t" line */
+  async function sendCmd(text) {
+    if (demoTimer) { setTimeout(() => demoSettle(text), 30); return; }
+    if (port === null || port.writable === null) throw new Error('Not connected: connect the board first.');
+    const w = port.writable.getWriter();
+    try { await w.write(new TextEncoder().encode(text + '\r\n')); } finally { w.releaseLock(); }   /* ASCII + CRLF, one write */
+  }
+  /* send "settle" or "settle real"; resolves with the #t lines up to "#t end" */
+  function settleCapture(cmd) {
+    return new Promise((resolve, reject) => {
+      const lines = [], sig = abortCtl.signal;
+      let timer = null;
+      const finish = (fn, x) => { settleSubs.delete(onLine); clearTimeout(timer); sig.removeEventListener('abort', onAbort); fn(x); };
+      const onAbort = () => finish(reject, stopped());
+      const arm = () => { clearTimeout(timer); timer = setTimeout(() => finish(reject, new Error(lines.length
+        ? 'The "#t" lines stopped before "#t end".' : 'No "#t" lines: build the firmware with SETTLE_TEST 1.')), 2500); };
+      const onLine = line => {
+        if (line === '#t end') { finish(resolve, lines); return; }
+        lines.push(line); arm();
+        if (lines.length % 23 === 0) sub(`${lines.length / 23} switches measured`);
+      };
+      settleSubs.add(onLine); sig.addEventListener('abort', onAbort); arm();
+      sendCmd(cmd).catch(e => finish(reject, e));
+    });
+  }
+  /* names as on the glove: firmware row line k -> the glove's row letter (or number) in this wiring case */
+  let stFw = 1;
+  const gloveRow = k => (stFw === 1 ? LETTERS[k] : stFw === 2 ? LETTERS[8 - k] : stFw === 3 ? String(k + 1) : String(9 - k));
+  const stName = k => (k < 9 ? `row ${gloveRow(k)}` : k === 9 ? 'no row (null)' : 'CAL resistor');
+  const swName = s => `${stName(s.from)} → ${stName(s.to)}` +
+    (s.group === 0 ? ` (DAC scale ${s.sTo})` : s.sFrom !== s.sTo ? ` (DAC scale ${s.sFrom} → ${s.sTo})` : '');
+  const tsFmt = t => (t === Infinity ? '> 1000 µs' : `${t} µs`);
+  const SETTLE_TOL = 4;                    /* counts: 1 LSB of 12 bit */
+  const TAU_MAX = 5000;                    /* µs: fit range; a tau near it is a slow drift, not an RC settle */
+  /* RC fit: err(d) = A·e^(−d/τ) + B, least squares; τ on a log grid 5 µs … TAU_MAX, A and B linear per τ.
+   * B takes the noise of the 3000 µs reference, so one noisy point no longer decides the settle time. */
+  function fitTau(d, e) {
+    const n = d.length;
+    let best = null;
+    for (let k = 0; k <= 160; k++) {
+      const tau = 5 * (TAU_MAX / 5) ** (k / 160), f = d.map(x => Math.exp(-x / tau));
+      let Sff = 0, Sf = 0, Sfe = 0, Se = 0;
+      f.forEach((fi, i) => { Sff += fi * fi; Sf += fi; Sfe += fi * e[i]; Se += e[i]; });
+      const det = Sff * n - Sf * Sf;
+      if (Math.abs(det) < 1e-12) continue;
+      const A = (Sfe * n - Sf * Se) / det, B = (Sff * Se - Sf * Sfe) / det;
+      const sse = e.reduce((a, ei, i) => a + (ei - A * f[i] - B) ** 2, 0);
+      if (best === null || sse < best.sse) best = { tau, A, B, sse, det };
+    }
+    const sigma = Math.sqrt(best.sse / Math.max(1, n - 3));
+    return { ...best, sigma, seA: sigma * Math.sqrt(n / best.det) };   /* seA: standard error of A (large for a slow τ: A and B trade off) */
+  }
+  /* per TIA: error = reading(d) − settled reference, fitted with one time constant.
+   * diff firmware ("#t hdr … diff"): every value already is reading(d) − its own reference ~3.4 ms after the switch,
+   * so slow drift of the pad cancels; older firmware: one reference, the 3000 µs reading, taken last.
+   * settle time = τ·ln(|A| / tolerance): from there on the fitted error stays within the tolerance.
+   * The fit is on the same averaged readings as the scan's, so it predicts the scan's error. */
+  function settleOf(s, lim, diff) {
+    const iRef = s.d.indexOf(max(s.d)), idx = s.d.map((_, i) => i).filter(i => diff || i !== iRef);
+    const per = [0, 1, 2, 3].map(c => {
+      const err = s.v.map(v => (diff ? v[c] : v[c] - s.v[iRef][c]));
+      const fit = fitTau(idx.map(i => s.d[i]), idx.map(i => err[i]));
+      const amp = Math.abs(fit.A), seen = amp > Math.max(SETTLE_TOL, 3 * fit.sigma, 3 * fit.seA);   /* a settle visible above the noise */
+      const ts = seen ? fit.tau * Math.log(amp / SETTLE_TOL) : 0;
+      const atRead = seen ? amp * Math.exp(-lim / fit.tau) : 0;
+      return { c, err, fit, seen, ts, atRead, slow: seen && fit.tau > TAU_MAX * 0.6,
+               step: Math.abs(err[idx[0]]), noise: fit.sigma };
+    });
+    const worst = per.reduce((a, b) => (b.ts > a.ts || (b.ts === a.ts && b.step > a.step) ? b : a));
+    return { ...s, idx, per, worst, ts: worst.ts };
+  }
+  function parseSettle(lines) {
+    const hdr = lines.find(l => l.startsWith('#t hdr '));
+    if (hdr === undefined) throw new Error('No "#t hdr" line from the firmware.');
+    const hw = hdr.slice(7).trim().split(/\s+/), [readUs, reps] = hw.map(Number), diff = hw.includes('diff');
+    const sw = new Map();
+    for (const l of lines) {
+      const p = l.slice(3).trim().split(/\s+/).map(Number);
+      if (p.length !== 10 || p.some(n => Number.isFinite(n) === false)) continue;
+      const [group, from, sFrom, to, sTo, d, ...sum] = p, key = p.slice(0, 5).join(':');
+      if (sw.has(key) === false) sw.set(key, { group, from, sFrom, to, sTo, d: [], v: [] });
+      sw.get(key).d.push(d); sw.get(key).v.push(sum.map(x => x / reps));
+    }
+    if (sw.size === 0) throw new Error('No settling data in the "#t" lines.');
+    return { readUs, diff, sw: [...sw.values()].map(s => settleOf(s, readUs, diff)) };
+  }
+  function settleResult(r, o = {}) {
+    const MARGIN = 100, lim = r.readUs, sw = r.sw;
+    stFw = S().fw;
+    /* FAIL only when the fitted error at the scan's reading is above the tolerance and above the noise;
+     * a slow drift (τ near the fit limit) or an error inside the noise is CHECK: the fit cannot tell */
+    const real = s => s.worst.atRead > Math.max(SETTLE_TOL, 2 * s.worst.noise) && s.worst.slow === false;
+    const late = sw.filter(s => s.ts > lim && real(s));
+    /* a slow drift of at most 2× the tolerance at the reading is only reported: constant per frame, the tare removes it */
+    const unsure = sw.filter(s => s.ts > lim && real(s) === false && (s.worst.slow === false || s.worst.atRead > 2 * SETTLE_TOL));
+    const close = sw.filter(s => s.ts > lim - MARGIN && s.ts <= lim && s.worst.slow === false);
+    const rc = sw.filter(s => s.worst.slow === false);     /* a slow drift has no real settle time: listed apart */
+    const slow = (rc.length ? rc : sw).reduce((a, b) => (b.ts > a.ts ? b : a));
+    const drift = sw.filter(s => s.worst.slow);
+    const settledTxt = s => (s.worst.slow ? 'drift' : tsFmt(Math.round(s.ts)));
+    const noisy = sw.flatMap(s => s.per.filter(p => p.noise > 2));
+    const status = late.length ? 'FAIL' : unsure.length || close.length ? 'CHECK' : 'PASS';
+    const taus = rc.filter(s => s.worst.seen).map(s => s.worst.fit.tau);
+    let summary = `the scan reads ${lim} µs after a switch; slowest ${swName(slow)}: ${tsFmt(Math.round(slow.ts))} ` +
+      `(TIA ${slow.worst.c}${slow.worst.seen ? `, τ ${fx(slow.worst.fit.tau, 0)} µs, scan waits ${fx(lim / slow.worst.fit.tau, 1)} τ` : ''})` +
+      (taus.length ? `; τ ${fx(min(taus), 0)} … ${fx(max(taus), 0)} µs` : '; no settling visible above the noise') +
+      (late.length ? `; still settling when the scan reads: ${late.map(swName).join(', ')}` : '') +
+      (drift.length ? `; slow drift, not an RC settle: ${drift.map(s => `${swName(s)} (${fx(s.worst.atRead, 1)} counts left)`).join(', ')}` : '') +
+      (unsure.length ? `; over the limit but inside the noise or a slow drift (check the plot): ${unsure.map(swName).join(', ')}` : '') +
+      (close.length ? `; less than ${MARGIN} µs margin: ${close.map(swName).join(', ')}` : '') +
+      (noisy.length ? `; noise σ > 2 counts on TIA ${[...new Set(noisy.map(p => p.c))].sort().join(', ')} (fit less certain there)` : '');
+    if (o.row !== undefined) {
+      const onto = sw.find(s => s.group === 1 && s.to === o.row);
+      if (onto && onto.sTo === 4) summary += `; ${stName(o.row)} was at DAC scale 4: pressed hard enough?`;
+    }
+    const GROUP = ['CAL check', 'scan order', 'full step onto a row'];
+    const tauTxt = p => (p.seen ? `${fx(p.fit.tau, 0)} µs${p.slow ? ' (slow drift?)' : ''}` : 'none visible');
+    const verdict = s => (late.includes(s) ? 'too slow' : unsure.includes(s) ? 'unsure' : close.includes(s) ? 'tight' :
+                          s.worst.slow ? 'small drift' : 'OK');
+    const head = ['Switch', 'verdict', 'settled', 'τ', 'scan waits', 'TIA', 'error at 0', `left at ${lim}`, 'noise'];
+    const rows = sw.map(s => [`${['CAL', 'scan', 'full'][s.group]}: ${swName(s)}`, verdict(s), settledTxt(s),
+                              s.worst.seen ? `${fx(s.worst.fit.tau, 0)} µs${s.worst.slow ? '?' : ''}` : '—',
+                              s.worst.seen ? `${fx(lim / s.worst.fit.tau, 1)} τ` : '—', String(s.worst.c),
+                              fx(Math.abs(s.worst.fit.A), 0), fx(s.worst.atRead, 1), fx(s.worst.noise, 1)]);
+
+    /* 1) one bar per switch: when is it settled, against the moment the scan reads */
+    const settleBars = () => {
+      const W = 760, LBL = 250, PL = LBL + 10, PW = 330, RH = 22, GH = 24;
+      const cap = Math.max(lim * 1.3, 200), px = v => PL + Math.min(v, cap) / cap * PW;
+      const { wrap, tip } = vizFrame('When is each switch settled?',
+        `bar = time until the signal is within ${SETTLE_TOL} counts of its final value; dashed line = the scan reads ${lim} µs after its switch. ` +
+        'A bar left of the line is OK.');
+      let y = 6;
+      const items = [];
+      [0, 1, 2].forEach(g => {
+        const list = sw.filter(s => s.group === g);
+        if (list.length === 0) return;
+        items.push({ head: GROUP[g], y }); y += GH;
+        list.forEach(s => { items.push({ s, y }); y += RH; });
+      });
+      const H = y + 30;
+      const svg = document.createElementNS(SVGNS, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Settle time per switch');
+      wrap.insertBefore(svg, tip);
+      niceTicks(0, cap, 5).forEach(t => {
+        if (t > cap) return;
+        svgEl('line', { x1: px(t), x2: px(t), y1: 4, y2: y, stroke: 'var(--viz-grid)', 'stroke-width': 1 }, svg);
+        svgEl('text', { x: px(t), y: y + 14, 'text-anchor': 'middle', fill: 'var(--viz-muted)' }, svg).textContent = fmtTick(t);
+      });
+      svgEl('text', { x: PL + PW / 2, y: H - 2, 'text-anchor': 'middle', fill: 'var(--viz-muted)' }, svg).textContent = 'µs after the switch';
+      items.forEach(it => {
+        if (it.head) {
+          svgEl('text', { x: 0, y: it.y + 15, fill: 'var(--viz-ink2)', 'font-weight': 700 }, svg).textContent = it.head;
+          return;
+        }
+        const s = it.s, v = verdict(s), ts = Math.round(s.ts);
+        const col = v === 'too slow' ? 'var(--err, #dc2626)' : v === 'OK' ? 'var(--s1)' : 'var(--warn, #b45309)';
+        svgEl('text', { x: LBL, y: it.y + 14, 'text-anchor': 'end', fill: 'var(--viz-ink2)' }, svg).textContent = swName(s);
+        if (s.worst.slow) {                  /* no settle time: say what is left instead of drawing a made-up bar */
+          svgEl('text', { x: PL + 4, y: it.y + 14, fill: 'var(--warn, #b45309)' }, svg).textContent =
+            `slow drift, not an RC settle: ${fx(s.worst.atRead, 1)} counts left at ${lim} µs`;
+        } else {
+          svgEl('rect', { x: PL, y: it.y + 4, width: Math.max(2, px(ts) - PL), height: RH - 8, rx: 3, fill: col }, svg);
+          svgEl('text', { x: px(ts) + 6, y: it.y + 14, fill: 'var(--viz-ink2)' }, svg).textContent =
+            `${ts > cap ? '> ' : ''}${ts} µs${s.worst.seen ? `  (τ ${fx(s.worst.fit.tau, 0)})` : ''}${v === 'OK' ? '' : `  ${v}`}`;
+        }
+        const hit = svgEl('rect', { x: 0, y: it.y, width: W, height: RH, fill: 'transparent' }, svg);
+        hit.addEventListener('pointermove', () => showTip(wrap, tip, svg, s.worst.slow ? PL : px(ts), it.y, W, swName(s), [
+          { value: s.worst.slow ? 'slow drift' : `settled after ${ts} µs`, name: v },
+          { value: `τ ${tauTxt(s.worst)}`, name: s.worst.seen && s.worst.slow === false ? `the scan waits ${fx(lim / s.worst.fit.tau, 1)} τ` : '' },
+          { value: `${fx(Math.abs(s.worst.fit.A), 0)} counts at 0 µs, ${fx(s.worst.atRead, 1)} at ${lim} µs`, name: `worst of the 4 amplifiers: TIA ${s.worst.c}` }]));
+        hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+      });
+      svgEl('line', { x1: px(lim), x2: px(lim), y1: 2, y2: y, stroke: 'var(--viz-ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+      svgEl('text', { x: px(lim) + 4, y: 12, fill: 'var(--viz-ink2)' }, svg).textContent = `scan reads (${lim} µs)`;
+      return wrap;
+    };
+
+    /* 2) the step response of one switch: the error still in the reading (counts) against the delay; measured dots, RC fit dashed.
+     *    Sign flipped where needed so the curve always starts positive. */
+    const stepChart = s => () => {
+      const p = s.worst, f = p.fit, sg = f.A < 0 ? -1 : 1, dMax = max(s.idx.map(i => s.d[i]));
+      const xs = Array.from({ length: 101 }, (_, k) => k * dMax / 100);
+      return lineChart({
+        title: p.slow ? `${swName(s)}: slow drift, not an RC settle — ${verdict(s)}`
+                      : `${swName(s)}: settled after ${Math.round(s.ts)} µs, τ = ${fx(f.tau, 0)} µs — ${verdict(s)}`,
+        subtitle: `Error still in the reading of amplifier TIA ${p.c}: ${fx(Math.abs(f.A), 1)} counts right after the switch, ` +
+          `${fx(p.atRead, 1)} counts when the scan reads (${lim} µs). ` +
+          (p.slow ? 'It creeps over milliseconds instead of dropping like an RC: the same in every frame, so the tare takes it out.'
+                  : `RC: 37 % left after 1 τ, 5 % after 3 τ; the scan waits ${fx(lim / f.tau, 1)} τ.`),
+        xLabel: 'µs after the switch', yLabel: 'error in the reading (counts)', xFmt: v => fx(v, 0), yFmt: v => fx(v, 1), yZero: true,
+        vlines: [...(p.slow ? [] : [{ x: f.tau, label: `τ ${fx(f.tau, 0)} µs` }]), { x: lim, label: 'scan reads' }],
+        series: [
+          { name: 'measured', slot: 1, dots: true, noEnd: true, x: s.idx.map(i => s.d[i]), y: s.idx.map(i => sg * (p.err[i] - f.B)) },
+          { name: p.slow ? 'fit' : 'RC fit', slot: 2, dash: true, x: xs, y: xs.map(x => Math.abs(f.A) * Math.exp(-x / f.tau)) },
+          { name: `settled: below ${SETTLE_TOL} counts`, slot: 4, x: [0, dMax], y: [SETTLE_TOL, SETTLE_TOL] },
+        ],
+      });
+    };
+    /* which step responses to show: every switch that is not OK, then the slowest of each test; at most 4 */
+    const pick = [...late, ...unsure, ...close, ...drift];
+    [0, 1, 2].forEach(g => {
+      const best = sw.filter(s => s.group === g && s.worst.seen).sort((x, y) => y.ts - x.ts)[0];
+      if (best) pick.push(best);
+    });
+    const shown = [...new Set(pick)].filter(s => s.worst.seen).slice(0, 4);
+    return {
+      status, summary,
+      details: 'What is measured: after every switch the scan makes (DAC and row/CAL mux), the amplifier output (TIA) jumps and settles like an RC circuit.\n' +
+        'Per switch: hold the old state 2 ms, switch, wait a delay, take one normal reading; 23 delays from 0 to 3000 µs, 3 readings each.\n' +
+        (r.diff ? 'Each reading has its own reference right after it (same state, ~3.4 ms after the switch): slow drift of a pad cancels.\n'
+                : 'Old firmware: one reference reading at 3000 µs, taken last; a pad that drifts during the ~0.2 s capture looks like a slow settle.\n') +
+        'row X = glove row line X; no row (null) = no row driven, the zero reference; CAL resistor = the built-in 9.09 kΩ reference.\n' +
+        'TIA 0..3 = the 4 amplifier channels; each switch shows the slowest of them.\n' +
+        'Table: CAL = CAL check, scan = in the scan\'s own order and DAC scales, full = largest step (CAL → row, DAC scale 4); ' +
+        `error at 0 µs, left at ${lim} µs and noise in ADC counts.\n` +
+        'One reading averages over its whole conversion time, so "error at 0 µs" is smaller than the real jump at the switch.\n' +
+        `RC fit: error = (error at 0 µs) · e^(−t/τ). Settled = less than ${SETTLE_TOL} counts left. ` +
+        'drift = τ at the fit limit (ms): a slow creep, no settle time; it is the same every frame, so the tare removes it.\n' +
+        `The scan reads ${lim} µs after its switch: OK needs ${MARGIN} µs to spare; "unsure" = over, but inside the noise or a slow drift.\n\n` + table(head, rows),
+      charts: [settleBars, ...shown.map(stepChart)],
+      csv: toCsv(['group', 'from', 'scale_from', 'to', 'scale_to', 'delay_us', 'tia', 'reading', 'error'],
+                 sw.flatMap(s => s.per.flatMap(p => s.d.map((d, i) => [s.group, s.from, s.sFrom, s.to, s.sTo, d, p.c, fx(s.v[i][p.c], 2), fx(p.err[i], 2)])))),
+      csvName: o.row === undefined ? 'settling' : 'settling-pressed',
+    };
+  }
+  async function tSettle() {
+    await needData();
+    say('Settling time', 'Hands off: the board measures for ~10 s, the values pause meanwhile.');
+    return settleResult(parseSettle(await settleCapture('settle')));
+  }
+  async function tSettlePress() {
+    await needData();
+    const { fw, thr, pad } = S(), name = TAXEL_NAME[pad], row = padCell(fw, name) >> 2;
+    guide(name);
+    say(`Press and hold ${name}`, 'Firmly, until the beep (~5 s). The pad is set in Settings: Pad for single-pad tests.');
+    await waitFor(v => v[pad] > thr);
+    await sleep(300);                                  /* ranging moves the row to the press's scale first */
+    sub('Hold …');
+    const lines = await settleCapture('settle real');
+    beep(880, 120); say('Release', '');
+    return settleResult(parseSettle(lines), { row });
   }
 
   /* ---------- maths and text ---------- */
@@ -1167,6 +1509,7 @@
     const allX = o.series.flatMap(s => s.x), allY = o.series.flatMap(s => s.y.map(ys));
     const x0 = min(allX), x1 = max(allX);
     let y0 = min(allY), y1 = max(allY);
+    if (o.yZero) { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }     /* keep 0 on the axis: a small value must look small */
     if (o.yLog) { y0 = Math.floor(y0); y1 = Math.ceil(y1); if (y1 === y0) y1 = y0 + 1; }
     else { const pad = (y1 - y0) * 0.05 || 1; y0 -= pad; y1 += pad; }
     const yt = o.yLog ? Array.from({ length: y1 - y0 + 1 }, (_, k) => y0 + k) : niceTicks(y0, y1);
@@ -1188,11 +1531,22 @@
       svgEl('text', { x: px(t), y: m.t + ph + 16, 'text-anchor': 'middle', fill: 'var(--viz-muted)' }, svg).textContent = fmtTick(t);
     });
     svgEl('text', { x: m.l + pw / 2, y: H - 2, 'text-anchor': 'middle', fill: 'var(--viz-muted)' }, svg).textContent = o.xLabel || '';
+    (o.vlines || []).forEach((v, n) => {     /* vertical reference: { x, label }; labels stagger so two close lines stay readable */
+      if (v.x < x0 || v.x > x1) return;
+      svgEl('line', { x1: px(v.x), x2: px(v.x), y1: m.t, y2: m.t + ph, stroke: 'var(--viz-ink2)', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, svg);
+      svgEl('text', { x: px(v.x) + 4, y: m.t + 10 + n * 14, fill: 'var(--viz-ink2)' }, svg).textContent = v.label;
+    });
     const ends = [];
-    o.series.forEach(s => {
-      let d = '';
-      s.x.forEach((x, k) => { d += `${k ? 'L' : 'M'}${px(x).toFixed(1)},${py(s.y[k]).toFixed(1)}`; });
-      svgEl('path', { d, fill: 'none', stroke: `var(--s${s.slot})`, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    o.series.forEach(s => {                 /* s.dots: markers only; s.dash: dashed line; s.noEnd: no end label */
+      if (s.dots) {
+        s.x.forEach((x, k) => svgEl('circle', { cx: px(x), cy: py(s.y[k]), r: 4, fill: `var(--s${s.slot})`, stroke: 'var(--panel)', 'stroke-width': 1.5 }, svg));
+      } else {
+        let d = '';
+        s.x.forEach((x, k) => { d += `${k ? 'L' : 'M'}${px(x).toFixed(1)},${py(s.y[k]).toFixed(1)}`; });
+        svgEl('path', { d, fill: 'none', stroke: `var(--s${s.slot})`, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+                        ...(s.dash ? { 'stroke-dasharray': '6 5' } : {}) }, svg);
+      }
+      if (s.noEnd) return;
       const k = s.x.length - 1;
       ends.push({ s, x: px(s.x[k]), y: py(s.y[k]) });
     });
@@ -1332,6 +1686,21 @@
              db: Math.max(0, +$('tDb').value || 0), quiet: +$('tQuiet').value || 22, band: Math.max(0, +$('tBand').value || 0) };
   }
   function say(main, text = '') { $('tPrompt').textContent = main; $('tSub').textContent = text; }
+  /* Tests: glove picture, every pad named, the pad to press highlighted (now = null hides it) */
+  function guide(now, done = []) {
+    if (now === null) { $('tGuide').classList.remove('on'); return; }
+    $('tGloveImg').setAttribute('transform', gloveMirror ? `translate(${GLOVE_W},0) scale(-1,1)` : '');
+    const g = $('tGlovePads');
+    g.replaceChildren();
+    for (const name of TAXEL_NAME) {
+      const [x0, y, r0] = PAD_XY[name], x = gloveMirror ? GLOVE_W - x0 : x0, r = Math.max(r0 || 19, 19);
+      const cls = name === now ? 'now' : done.includes(name) ? 'done' : '';
+      svgEl('circle', { cx: x, cy: y, r, class: cls }, g);
+      if (name === now) svgEl('circle', { cx: x, cy: y, r: r + 12, class: 'ring' }, g);
+      svgEl('text', { x, y, class: cls }, g).textContent = name;
+    }
+    $('tGuide').classList.add('on');
+  }
   function sub(text) { $('tSub').textContent = text; }
   function setSkip(label) {
     skipReq = false;
@@ -1370,10 +1739,10 @@
     const g = $('tGlovePads');
     g.replaceChildren();
     tg.els = TAXEL_NAME.map((name, t) => {
-      const [x0, y, r0] = PAD_XY[name], x = mirror ? GLOVE_W - x0 : x0, r = Math.max(r0 || 22, 22);
+      const [x0, y, r0] = PAD_XY[name], x = mirror ? GLOVE_W - x0 : x0, r = Math.max(r0 || 26, 26);
       const grp = svgEl('g', {}, g);
       svgEl('title', {}, grp).textContent = `${name} · taxel ${t}`;
-      const ring = svgEl('circle', { cx: x, cy: y, r: r + 13, class: 'tgring' }, grp);
+      const ring = svgEl('circle', { cx: x, cy: y, r: r + 20, class: 'tgring' }, grp);
       const c = svgEl('circle', { cx: x, cy: y, r, class: 'tgpad' }, grp);
       const n = svgEl('text', { x, y }, grp);
       n.textContent = name;
@@ -1698,9 +2067,10 @@
 
     let store = {};
     try { store = JSON.parse(localStorage.getItem('pv_dbscale') || '{}'); } catch (e) {}
-    scales.forEach(s => { store[s] = { sens, need: needOf(s), sd: max(byScale(s).map(a => a.sd)), time: new Date().toLocaleString() }; });
+    /* only scales with enough untouched frames (a scale seen only briefly has no rows in agg) */
+    scales.filter(s => byScale(s).length).forEach(s => { store[s] = { sens, need: needOf(s), sd: max(byScale(s).map(a => a.sd)), time: new Date().toLocaleString() }; });
     try { localStorage.setItem('pv_dbscale', JSON.stringify(store)); } catch (e) {}
-    const known = Object.keys(store).map(Number).filter(s => store[s].sens === sens).sort((a, b) => a - b);
+    const known = Object.keys(store).map(Number).filter(s => store[s].sens === sens && Number.isFinite(store[s].need)).sort((a, b) => a - b);
 
     const restNeed = needOf(restScale), pressed = known.filter(s => s !== restScale);
     const status = restNeed > db || known.some(s => store[s].need > db) ? 'CHECK' : 'PASS';
@@ -1832,12 +2202,15 @@
     await needData();
     const fw = S().fw, got = new Array(TAXEL_COUNT).fill(null);
     for (const i of ALL) {
+      guide(i);
+      guide(TAXEL_NAME[i], ALL.slice(0, i).map(k => TAXEL_NAME[k]));
       say(`Press ${TAXEL_NAME[i]}`, `pad ${i + 1} of 29 (taxel ${i}), then release. Skip if nothing responds.`);
       setSkip('Skip pad');
       const r = await waitPress();
       if (r === SKIP) continue;
       got[i] = r.taxel;
       beep(r.taxel === i ? 990 : 330, 120);
+      guide(null); guideDone(i, r.taxel === i);
       sub(r.taxel === i ? 'OK, release' : `that was ${pn(r.taxel)}, release`);
       await waitRelease();
     }
@@ -1878,7 +2251,8 @@
     await countdown('Hands off', 2);
     let tap = diagTap();
     const base = await recordFor(1500), dBase = tap();
-    say(`Press ${TAXEL_NAME[pad]} hard and hold`, 'records 3 s once pressed');
+    guide(pad, neigh);
+    say(`Press ${TAXEL_NAME[pad]} hard and hold`, `records 3 s once pressed; keep the dashed pads (its ${isRow ? 'row' : 'column'}) free`);
     await waitFor(v => v[pad] > thr);
     beep(990, 80);
     tap = diagTap();
@@ -1931,6 +2305,7 @@
     await needDiag();
     const { fw, sens, pad } = S(), cell = padCell(fw, TAXEL_NAME[pad]), row = cell >> 2, secs = 30;
     await countdown('Hands off', 2);
+    guide(pad);
     say(`Press ${TAXEL_NAME[pad]} slowly from light to as hard as you can, then release slowly`,
         `~4 s up, ~4 s down, 2–3 times; up to ${secs} s, Done when finished`);
     setSkip('Done');
@@ -2021,7 +2396,8 @@
     await needData();
     const { fw, thr, pad } = S(), row = fwRow(pad, fw);
     const neigh = ALL.filter(i => i !== pad && fwRow(i, fw) === row);
-    say(`Slap ${TAXEL_NAME[pad]}: quick and hard`, 'or plug 100 Ω at once (A6.5); waiting for the press');
+    guide(pad, rowMates(pad, S().fw));
+    say(`Slap ${TAXEL_NAME[pad]}: quick and hard`, 'waiting for the press; the dashed pads (its row) are watched for a twitch');
     const pre = []; let post = null;
     await nextFrames((v, t) => {
       if (post === null) {
@@ -2052,6 +2428,7 @@
   async function tRelease() {
     await needData();
     const { thr, pad, hard } = S();
+    guide(pad);
     say(`Press ${TAXEL_NAME[pad]} hard (above ${hard}), then release`, 'waiting');
     let peak = 0;
     const reached = await nextFrames(v => {
@@ -2087,6 +2464,7 @@
   async function tHold() {
     await needData();
     const { thr, pad } = S(), secs = Math.max(5, +$('tHoldS').value || 30);
+    guide(pad);
     say(`Press ${TAXEL_NAME[pad]} firmly and hold for ${secs} s`, 'starts when pressed');
     await waitFor(v => v[pad] > thr);
     beep(990, 80);
@@ -2114,6 +2492,7 @@
     await needData();
     const { thr } = S(), vals = new Array(TAXEL_COUNT).fill(null), notes = [];
     for (const i of ALL) {
+      guide(i);
       say(`Put the weight on ${TAXEL_NAME[i]}`, `pad ${i + 1} of 29 (taxel ${i}); lift it at the beep`);
       setSkip('Skip pad');
       const r = await waitFor(v => v[i] > thr, { skippable: true });
@@ -2164,11 +2543,11 @@
     await recPad(2000, 'rest', 'baseline');
     const cyc = [];
     for (let c = 1; c <= n; c++) {
-      say(`Cycle ${c}/${n}: PRESS ${TAXEL_NAME[pad]}`); beep(990, 250);
+      guide(pad); say(`Cycle ${c}/${n}: PRESS ${TAXEL_NAME[pad]}`); beep(990, 250);
       const a = trace.length;
       await recPad(on * 1000, 'on', `cycle ${c} on`);
       const b = trace.length;
-      say(`Cycle ${c}/${n}: release`); beep(440, 250);
+      guide(null); say(`Cycle ${c}/${n}: release`); beep(440, 250);
       await recPad(off * 1000, 'off', `cycle ${c} off`);
       cyc.push({ a, b, e: trace.length });
     }
@@ -2247,8 +2626,10 @@
   async function tBendPress() {
     await needData();
     const { thr, pad } = S();
+    guide(null, [pad]);
     await countdown(`Bend the finger under ${TAXEL_NAME[pad]} 3× at normal speed, touching nothing`, 3);
     const bend = await recordFor(8000, { onProgress: ms => sub(`bend · ${fx(ms / 1000, 0)} / 8 s`) });
+    guide(pad);
     await countdown(`Now press ${TAXEL_NAME[pad]} 3× at the same speed`, 3);
     const press = await recordFor(8000, { onProgress: ms => sub(`press · ${fx(ms / 1000, 0)} / 8 s`) });
     const eb = events(bend, pad, thr), ep = events(press, pad, thr);
@@ -2289,11 +2670,10 @@
     add('A3.2', 'null per TIA', nm.map(x => fx(x, 0)).join(' / '), nSpread <= 50 && nm.every(x => Math.abs(x - 8192) <= 400),
         `each 8192 ± 400, spread ≤ 50 (now ${fx(nSpread, 0)})`);
 
-    /* mean step per cell, and the output it gives at sensitivity 1 (686 000 / R) at that row's scale */
+    /* mean step per cell (null − raw, ADC counts) */
     const step = CELLS.map(c => mean(ds.map(f => f.v.nul[c & 3] - f.v.raw[c])));
-    const out1 = c => step[c] * drv[1] / drv[last.scale[c >> 2]] * 4095 / 7400;
     const glove = step.some(x => x > 20);
-    if (glove) add('A3.3', 'rows equal null', 'glove connected: pads carry a resting current', null, 'resting resistance per pad below (section C)');
+    if (glove) add('A3.3', 'rows equal null', 'glove connected: pads carry a resting current', null, 'resting signal per pad below (section C)');
     else add('A3.3', 'rows equal null (no glove)', `largest |step| ${fx(max(step.map(Math.abs)), 1)} counts`, max(step.map(Math.abs)) <= 10, '|null − raw| ≤ 10 on all 36 cells');
 
     const vals = ds.flatMap(f => [...f.v.raw, ...f.v.nul]), odd = vals.filter(x => x % 4 !== 0).length / vals.length;
@@ -2318,24 +2698,29 @@
     const fc = ds.map(f => f.v.frame), lost = fc[fc.length - 1] - fc[0] + 1 - fc.length;
     add('A4.3', 'frame counter', `${lost} frames lost in 2 s`, null, 'counts frames handed to USB (see Stream rate)');
 
-    /* resting resistance per pad (glove): R ≈ 686 000 / output at sensitivity 1 */
-    const rk = ALL.map(i => { const o = out1(padCell(fw, TAXEL_NAME[i])); return o > 0.3 ? 686 / o : Infinity; });   /* kΩ */
+    /* resting signal per pad (glove), in ADC counts at the row's scale */
     const charts = [];
     let rText = '';
     if (glove) {
-      const fin = rk.filter(Number.isFinite), low = ALL.filter(i => rk[i] < 20), high = ALL.filter(i => rk[i] > 1500);
-      add('C', 'resting resistance per pad', `median ${fx(median(fin), 0)} kΩ, ${fx(min(fin), 0)} … ${fx(max(fin), 0)} kΩ`,
-          low.length === 0 ? null : false, `20 kΩ … 1.5 MΩ expected; below 20 kΩ: ${low.map(pn).join(', ') || 'none'}; above 1.5 MΩ / open: ${high.map(pn).join(', ') || 'none'}`);
-      rText = '\n\nResting resistance per pad (R ≈ 686 000 / output at sensitivity 1, from the mean raw step at rest):\n' +
-        table(['Taxel', 'step (ADC)', 'output at sens 1', 'R'], ALL.map(i => {
-          const c = padCell(fw, TAXEL_NAME[i]);
-          return [pn(i), fx(step[c], 1), fx(out1(c), 2), Number.isFinite(rk[i]) ? `${fx(rk[i], 0)} kΩ` : '> 2 MΩ'];
-        }));
+      const stepOf = i => step[padCell(fw, TAXEL_NAME[i])];
+      const toStep = o1 => o1 * 7400 / 4095 * drv[4] / drv[1];                  /* output at sens 1 -> counts at scale 4 */
+      const sHi = toStep(686 / 20), sLo = toStep(686 / 1500), sMin = toStep(0.3);   /* limits in counts, from the deck's 20 kΩ … 1.5 MΩ */
+      const ps = ALL.map(stepOf), fin = ps.filter(x => x >= sMin);
+      const high = ALL.filter(i => ps[i] > sHi), none = ALL.filter(i => ps[i] < sMin);
+      add('C', 'resting signal per pad', `median ${fin.length ? fx(median(fin), 1) : '–'} ADC counts, ${fin.length ? `${fx(min(fin), 1)} … ${fx(max(fin), 1)}` : 'none measurable'}`,
+          high.length === 0 ? null : false,
+          `≤ ${fx(sHi, 0)} counts; above (pressed, short or leak): ${high.map(pn).join(', ') || 'none'}; no signal (< ${fx(sMin, 0)} counts, unloaded or open): ${none.map(pn).join(', ') || 'none'}`);
+      /* optional R estimate (Settings): from the same counts, brought to sensitivity 1 at the row's scale */
+      const withR = showR();
+      const rOf = i => { const c = padCell(fw, TAXEL_NAME[i]); return rEstimate(step[c] * drv[1] / drv[last.scale[c >> 2]] * 4095 / 7400); };
+      rText = '\n\nResting signal per pad (null − raw at rest, ADC counts at the row\'s DAC scale):\n' + (withR ? R_NOTE : '') +
+        table(['Taxel', 'rest signal (ADC)', ...(withR ? ['R (estimate)'] : [])],
+              ALL.map(i => [pn(i), fx(stepOf(i), 1), ...(withR ? [rTxt(rOf(i))] : [])]));
       charts.push(() => barChart({
-        title: 'Resting resistance per pad', subtitle: 'from the raw step at rest; lines: the 20 kΩ … 1.5 MΩ range of the deck; pads above 2 MΩ drawn at 2 MΩ',
-        yLabel: 'kΩ', xLabel: 'taxel', labels: ALL.map(String), values: rk.map(r => Math.min(r, 2000)), slot: 1, yFmt: v => fx(v, 0),
-        refs: [{ y: 20, label: '20 kΩ' }, { y: 1500, label: '1.5 MΩ' }],
-        tip: i => [{ value: Number.isFinite(rk[i]) ? `${fx(rk[i], 0)} kΩ` : '> 2 MΩ', name: pn(i) }],
+        title: 'Resting signal per pad', subtitle: `null − raw at rest, ADC counts; lines: ${fx(sHi, 0)} counts (above = pressed, short or leak) and ${fx(sLo, 1)} counts (lightest normal pad)`,
+        yLabel: 'ADC counts', xLabel: 'taxel', labels: ALL.map(String), values: ps.map(x => Math.max(0, x)), slot: 1, yFmt: v => fx(v, 1),
+        refs: [{ y: sHi, label: `${fx(sHi, 0)} counts` }, { y: sLo, label: `${fx(sLo, 1)} counts` }],
+        tip: i => [{ value: `${fx(ps[i], 1)} counts`, name: pn(i) }],
       }));
     }
     const failed = checks.filter(c => c.ok === false);
@@ -2348,6 +2733,15 @@
       csv: toCsv(['plan', 'check', 'value', 'ok', 'rule'], checks.map(c => [c.plan, c.what, `"${c.value}"`, c.ok, `"${c.rule}"`])), csvName: 'board-check',
     };
   }
+
+  /* optional pad resistance (Settings "Pad resistance"): only an ESTIMATE from the ADC counts, never used for a flag or a plot.
+     o1 = output at sensitivity 1, R = 9.09 kΩ × CAL step / pad step ≈ 686 000 / o1 */
+  function showR() { return $('tShowR').value === '1'; }
+  function rEstimate(o1) { return o1 > 0.3 ? 686 / o1 : Infinity; }                        /* kΩ */
+  function rTxt(r) { return Number.isFinite(r) ? `≈ ${fx(r, 0)} kΩ` : '—'; }
+  const R_NOTE = 'R (estimate) = 9.09 kΩ × CAL step / pad step on the same amplifier. It assumes the pad is the only current path\n' +
+    '(the matrix also has paths through other pads) and a perfect zero: at a few counts one count of offset moves it 15–30 %.\n' +
+    'Use it as an order of magnitude only; every flag and plot uses the ADC counts.\n';
 
   /* outliers among the pads: robust (median and MAD), one or both directions */
   function outliers(vals, { both = false, z = 4, floorRel = 0.15 } = {}) {
@@ -2371,7 +2765,7 @@
     return out;
   }
 
-  /* B1.1, B3.1, section C: every pad against the others, untouched (needs #d). Resting resistance, noise against
+  /* B1.1, B3.1, section C: every pad against the others, untouched (needs #d). Resting signal (ADC counts), noise against
      the CAL resistor, slow wander, mains pickup; outliers, and whether they share a TIA, a row or stand alone */
   async function tPads() {
     await needDiag();
@@ -2380,35 +2774,43 @@
     say('Comparing the pads at rest', '');
     const ds = await recordN(n, { src: 'diag', onProgress: k => sub(`${k} / ${n} frames`) });
     const cells = ALL.map(i => padCell(fw, TAXEL_NAME[i]));
-    const out1 = ALL.map(i => ds.map(f => diagOut(f.v, cells[i], 1).r));        /* sensitivity 1: R ≈ 686 000 / value */
     const outS = ALL.map(i => ds.map(f => diagOut(f.v, cells[i], sens).r));     /* your sensitivity: what the output shows */
     const raw = ALL.map(i => ds.map(f => f.v.nul[cells[i] & 3] - f.v.raw[cells[i]]));
     const calSteps = [0, 1, 2, 3].map(c => ds.map(f => f.v.nul[c] - f.v.cal[c])), calSd = mean(calSteps.map(std));
     /* mains: 50 Hz, and 100 Hz folded to 120 - 100 = 20 Hz */
     const mainsOf = sp => { const at = hz => sp.a[argmax(sp.f.map(f => -Math.abs(f - hz)))]; return Math.max(at(50), at(20)); };
     const calMains = mainsOf(asd(calSteps));
-    const R = out1.map(s => { const o = mean(s); return o > 0.3 ? 686 / o : Infinity; });          /* kΩ */
+    /* optional R estimate (Settings), from the output at sensitivity 1; null when off */
+    const R = showR() ? ALL.map(i => rEstimate(mean(ds.map(f => diagOut(f.v, cells[i], 1).r)))) : null;
+    /* what is really measured: the resting signal null − raw in ADC counts, brought to DAC scale 4 (at rest every row is there) */
+    const drv = ds[ds.length - 1].v.drive;
+    const toStep4 = o1 => o1 * 7400 / 4095 * drv[4] / drv[1];                                       /* output at sens 1 -> counts at scale 4 */
+    const step4 = ALL.map(i => mean(ds.map(f => { const d = diagOut(f.v, cells[i], 4); return d.x * f.v.drive[4] / f.v.drive[d.s]; })));
+    const minStep = toStep4(0.3);                                                                   /* below: no resting signal */
+    const stepLo = toStep4(686 / 1500), stepHi = toStep4(686 / 20);                                 /* normal range in counts, from the deck's 1.5 MΩ … 20 kΩ */
+    const stepTxt = v => (v < minStep ? `< ${fx(minStep, 0)}` : fx(v, v < 10 ? 1 : 0));
     const noise = raw.map(s => std(s) / calSd);                                                     /* × CAL */
     const wander = outS.map(s => std(blocks(s, Math.max(12, Math.round(fps / 2))).y));            /* output counts */
     const mains = raw.map(s => mainsOf(asd([s])) / calMains);                                       /* × CAL */
 
-    const logR = R.map(r => (Number.isFinite(r) ? Math.log10(r) : Infinity));
-    const fR = outliers(logR, { both: true, floorRel: 0.05 }), fN = outliers(noise), fW = outliers(wander), fM = outliers(mains);
-    /* resting R: only a LOW value is a fault (< 20 kΩ, or 10x below the median: pressed, short, leak). A very high value
+    const fN = outliers(noise), fW = outliers(wander), fM = outliers(mains);
+    /* resting signal: only a HIGH value is a fault (above stepHi, or 10x the median: pressed, short, leak). No signal
        is normal for an unloaded pad and looks the same as a pad that is not connected: information, the press sweep tells */
-    const medLogR = median(logR.filter(Number.isFinite));
-    const flagR = ALL.filter(i => R[i] < 20 || logR[i] < medLogR - 1);
-    const veryHigh = ALL.filter(i => Number.isFinite(R[i]) === false);
+    const medS = median(step4.filter(v => v >= minStep));
+    const flagR = ALL.filter(i => step4[i] > stepHi || step4[i] > 10 * medS);
+    const veryHigh = ALL.filter(i => step4[i] < minStep);
     const flagN = ALL.filter(i => fN.flagged[i] || noise[i] > 2), flagW = ALL.filter(i => fW.flagged[i]), flagM = ALL.filter(i => fM.flagged[i] && mains[i] > 2);
-    const parts = [['low resting R', flagR], ['noise', flagN], ['wander', flagW], ['mains', flagM]].filter(p => p[1].length);
-    const fin = R.filter(Number.isFinite);
-    const summary = `29 pads at rest: R median ${fx(median(fin), 0)} kΩ (${fx(min(fin), 0)} … ${fx(max(fin), 0)}), ` +
+    const parts = [['high resting signal', flagR], ['noise', flagN], ['wander', flagW], ['mains', flagM]].filter(p => p[1].length);
+    const finS = ALL.filter(i => step4[i] >= minStep).map(i => step4[i]);
+    const summary = `29 pads at rest: resting signal median ${finS.length ? fx(median(finS), 1) : '–'} ADC counts ` +
+      `(${finS.length ? `${fx(min(finS), 1)} … ${fx(max(finS), 1)}` : 'none measurable'}, DAC scale 4), ` +
       `noise median ×${fx(median(noise), 2)} of CAL, wander median ${fx(median(wander), 2)} counts; ` +
       (parts.length ? `outliers: ${parts.map(([nm, f]) => `${nm} ${locate(f, fw).join(' + ')}`).join('; ')}` : 'no outliers') +
-      (veryHigh.length ? `; above 2 MΩ at rest (normal unloaded, or not connected: Every pad, one press each tells): ${veryHigh.map(i => TAXEL_NAME[i]).join(', ')}` : '');
-    const flagOf = i => [flagR.includes(i) ? 'R' : '', flagN.includes(i) ? 'noise' : '', flagW.includes(i) ? 'wander' : '', flagM.includes(i) ? 'mains' : ''].filter(Boolean).join(' ');
-    const head = ['Taxel', 'row', 'TIA', 'resting R', 'noise ×CAL', 'wander', 'mains ×CAL', 'outlier'];
-    const rows = ALL.map(i => [pn(i), cells[i] >> 2, cells[i] & 3, Number.isFinite(R[i]) ? `${fx(R[i], 0)} kΩ` : '> 2 MΩ',
+      (veryHigh.length ? `; no resting signal (< ${fx(minStep, 0)} counts: normal unloaded, or not connected; Every pad, one press each tells): ` +
+                         `${veryHigh.map(i => TAXEL_NAME[i]).join(', ')}` : '');
+    const flagOf = i => [flagR.includes(i) ? 'signal' : '', flagN.includes(i) ? 'noise' : '', flagW.includes(i) ? 'wander' : '', flagM.includes(i) ? 'mains' : ''].filter(Boolean).join(' ');
+    const head = ['Taxel', 'row', 'TIA', 'rest signal (ADC)', ...(R ? ['R (estimate)'] : []), 'noise ×CAL', 'wander', 'mains ×CAL', 'outlier'];
+    const rows = ALL.map(i => [pn(i), cells[i] >> 2, cells[i] & 3, stepTxt(step4[i]), ...(R ? [rTxt(R[i])] : []),
                                fx(noise[i], 2), fx(wander[i], 2), fx(mains[i], 2), flagOf(i)]);
     const perCell = arr => { const v = new Array(36).fill(null); ALL.forEach(i => { v[cells[i]] = arr[i]; }); return v; };
     const names = (() => { const v = new Array(36).fill(''); ALL.forEach(i => { v[cells[i]] = TAXEL_NAME[i]; }); return v; })();
@@ -2416,22 +2818,26 @@
     return {
       status: parts.length ? 'CHECK' : 'PASS', summary,
       details: 'Every pad untouched, compared with the other pads (median, 4 × the robust spread) and with fixed limits:\n' +
-        'resting R (≈ 686 000 / value at sensitivity 1): below 20 kΩ or 10× below the median flagged, above 2 MΩ only listed\n' +
-        '(an unloaded pad can be that high); noise = raw step σ against the CAL step σ (> 2× flagged);\n' +
+        `rest signal = null − raw in ADC counts at DAC scale 4: what the board really measures. Flagged when above ${fx(stepHi, 0)} counts\n` +
+        `or 10× above the median (pressed, short, leak); below ${fx(minStep, 0)} counts = no resting signal, only listed (an unloaded pad).\n` +
+        (R ? R_NOTE : '') +
+        'noise = raw step σ against the CAL step σ (> 2× flagged);\n' +
         `wander = σ of 0.5 s means at your sensitivity (slow movement: contact, cable, temperature); mains = 50 Hz or 20 Hz\n` +
         '(100 Hz folded) against the CAL resistor (> 2× flagged).\n' +
         'Where: most pads of one TIA = that amplifier channel; most pads of one row = that row driver or its wiring;\n' +
-        'otherwise the pad itself. Section C "different resting value per pad" expects 20 kΩ – 1.5 MΩ.\n\n' + table(head, rows),
+        `otherwise the pad itself. Section C "different resting value per pad": normal ${fx(stepLo, 1)} … ${fx(stepHi, 0)} counts.\n\n` + table(head, rows),
       charts: [
-        () => cellMap({ title: 'Resting resistance per pad', subtitle: 'kΩ, row × TIA as wired; colour over 20 kΩ … 1.5 MΩ (log), darker = higher; outline = outlier',
-                        values: perCell(R), names, flags: fset(flagR), log: true, range: [20, 1500], fmt: v => (Number.isFinite(v) ? `${fx(v, 0)} k` : '> 2 M') }),
+        () => cellMap({ title: 'Resting signal per pad', subtitle: `ADC counts (null − raw) at DAC scale 4, row × TIA as wired; colour ${fx(stepLo, 1)} … ${fx(stepHi, 0)} counts (log); ` +
+                        `darker = more resting current; outline = outlier`,
+                        values: perCell(step4.map(v => Math.max(v, 0.1))), names, flags: fset(flagR), log: true, range: [stepLo, stepHi], fmt: stepTxt }),
         () => cellMap({ title: 'Noise per pad against the CAL resistor', subtitle: '× the CAL step noise, colour 0 … 2×; a dark column = one TIA, a dark row = one row driver',
                         values: perCell(noise), names, flags: fset(flagN), range: [0, 2], fmt: v => `×${fx(v, 2)}` }),
         () => cellMap({ title: 'Slow wander per pad', subtitle: `σ of 0.5 s means, output counts at sensitivity ${sens}; colour from 0 to 1 count`,
                         values: perCell(wander), names, flags: fset(flagW), range: [0, 1], fmt: v => fx(v, 2) }),
       ],
-      csv: toCsv(['taxel', 'row', 'tia', 'r_kohm', 'noise_x_cal', 'wander', 'mains_x_cal'],
-                 ALL.map(i => [i, cells[i] >> 2, cells[i] & 3, Number.isFinite(R[i]) ? fx(R[i], 1) : '>2000', fx(noise[i], 3), fx(wander[i], 3), fx(mains[i], 3)])),
+      csv: toCsv(['taxel', 'row', 'tia', 'rest_signal_adc_scale4', ...(R ? ['r_kohm_estimate'] : []), 'noise_x_cal', 'wander', 'mains_x_cal'],
+                 ALL.map(i => [i, cells[i] >> 2, cells[i] & 3, fx(step4[i], 2), ...(R ? [Number.isFinite(R[i]) ? fx(R[i], 1) : ''] : []),
+                               fx(noise[i], 3), fx(wander[i], 3), fx(mains[i], 3)])),
       csvName: 'pads-at-rest',
     };
   }
@@ -2442,6 +2848,8 @@
     await needData();
     const { fw, thr } = S(), cellOf = i => padCell(fw, TAXEL_NAME[i]), res = [];
     for (const i of ALL) {
+      guide(i);
+      guide(TAXEL_NAME[i], ALL.slice(0, i).map(k => TAXEL_NAME[k]));
       say(`Press ${TAXEL_NAME[i]} firmly, hold until the beep`, `pad ${i + 1} of 29 (taxel ${i}), then release. Skip if it does not respond.`);
       setSkip('Skip pad');
       const pre = [];
@@ -2472,6 +2880,7 @@
         leftover = after.length > 60 ? after[60].v[got] : null;
       }
       beep(got === i ? 880 : 330, 80);
+      guide(null); guideDone(i, got === i);
       res.push({ i, got, peak, lim, rowW: wr, rowCh: wr === null ? 0 : ch(wr), colW: wc, colCh: wc === null ? 0 : ch(wc), minScale, zeroMs, leftover });
     }
     setSkip(null);
@@ -2520,9 +2929,10 @@
   /* ---------- port helpers for the restart test ---------- */
   async function openPort(p) {
     port = p;
-    await port.open({ baudRate: 115200 });
+    await port.open({ baudRate: 1000000, dataBits: 8, parity: 'none', stopBits: 1, flowControl: 'none' });
     setStatus('Connected', 'on'); $('btnConnect').disabled = true; $('btnDisconnect').disabled = false;
     readLoop();
+    sensOnConnect();
   }
   /* wait until cond() (true), the time runs out (false) or Skip (SKIP) */
   async function until(cond, ms, skippable = false) {
@@ -2587,6 +2997,7 @@
             mx !== null && mx <= quiet);
 
         beep(990, 150);
+        guide(pad);
         say(`Unplug again. Press and HOLD ${TAXEL_NAME[pad]}, plug back in while holding`, 'keep holding until told to release. Skip leaves this part out');
         setSkip('Skip');
         if (await until(() => port === null, 120000, true) === true) {
@@ -2595,9 +3006,9 @@
             setSkip(null);
             await nextFrames(() => true, { timeout: 3000 });
             const held = await recordFor(2000), heldMed = median(col(held, pad));
-            beep(440, 250); say(`Release ${TAXEL_NAME[pad]}`, 'and wait');
+            beep(440, 250); guide(null); say(`Release ${TAXEL_NAME[pad]}`, 'and wait');
             await sleep(2500);
-            beep(990, 150); say(`Press ${TAXEL_NAME[pad]} again`, 'a normal press');
+            beep(990, 150); guide(pad); say(`Press ${TAXEL_NAME[pad]} again`, 'a normal press');
             const again = await nextFrames(v => (v[pad] > thr ? v[pad] : undefined), { timeout: 15000 });
             let peak = again || 0;
             if (again) (await recordFor(1000)).forEach(f => { if (f.v[pad] > peak) peak = f.v[pad]; });
@@ -2722,7 +3133,7 @@
      todo: what you do; checks: what it measures (autoChecks: the same for the automatic run); diag: needs OUTPUT_DIAG 1 */
   const TESTS = [
     { id: 'board', group: 'auto', auto: true, diag: true, plan: 'A3.2 A3.3 A3.5 A3.6 A4.2 A5.1 A6.1', name: 'Board self-check', run: tBoard,
-      checks: 'Amplifier channels, oversampling, start-up calibration, scale per row, data format. With the glove: resting resistance per pad.' },
+      checks: 'Amplifier channels, oversampling, start-up calibration, scale per row, data format. With the glove: resting signal per pad (ADC counts).' },
     { id: 'stream', group: 'auto', auto: true, plan: 'A4.3', name: 'Stream rate', run: tStream,
       checks: 'No lost frames, no bad lines, no long gaps. Reports the frame rate.' },
     { id: 'cal', group: 'auto', auto: true, diag: true, plan: 'A3.2 A3.4 A3.6 A5.4 A8', name: 'CAL reference', run: tCal,
@@ -2730,7 +3141,12 @@
     { id: 'rest', group: 'auto', auto: true, plan: 'A7.7 A8.3 B1.1 B3.1', name: 'Noise at rest', run: tRest,
       checks: 'Every pad reads 0. Noise per pad compared with the CAL resistor, mains hum.' },
     { id: 'pads', group: 'auto', auto: true, diag: true, plan: 'B1.1 B3.1 C', name: 'Pad comparison at rest', run: tPads,
-      checks: 'All 29 pads side by side: resting resistance, noise, slow drift, mains hum. Traces an odd one to its channel, its row or the pad.' },
+      checks: 'All 29 pads side by side: resting signal (ADC counts), noise, slow drift, mains hum. Traces an odd one to its channel, its row or the pad.' },
+    { id: 'settle', group: 'auto', auto: true, plan: 'A3.7 B1.6', name: 'Settling time', run: tSettle,
+      checks: 'TIA settling after every switch the scan makes (CAL, null, each row) against the time the scan allows. Needs SETTLE_TEST 1; values pause ~10 s.' },
+    { id: 'settlepress', group: 'glove', plan: 'B1.7', name: 'Settling, pressed pad', run: tSettlePress,
+      todo: 'Hold the highlighted pad firmly until the beep (~3 s).',
+      checks: 'Settling onto and off a row with a low-ohm pad.' },
     { id: 'sweep', group: 'glove', plan: 'B1.2–B1.5 B2.3', name: 'Every pad, one press each', run: tSweep,
       todo: 'Press each pad once when asked (~3 min).',
       checks: 'Right taxel, peak, crosstalk, time back to 0, all pads compared.' },
@@ -2965,6 +3381,8 @@
     testRunning = true; abortCtl = new AbortController(); setSkip(null); beepInit();
     setRunButtons(false);
     guideReset(); document.body.classList.add('trunning');
+    /* started from further down (section 2 or 3): bring the instructions and the live hand into view */
+    if (document.querySelector('.tpromptpanel').getBoundingClientRect().top < 0) document.querySelector('.tpromptpanel').scrollIntoView({ block: 'start' });
     $('tStop').disabled = false;
     say(test.name, '');
     let res = null;
@@ -2988,7 +3406,7 @@
         if (test.auto) setAutoBadge(test.id, 'ERROR');                 /* the test did not run: not a FAIL of the board */
       }
     } finally {
-      testRunning = false; abortCtl = null; setSkip(null);
+      testRunning = false; abortCtl = null; setSkip(null); guide(null);
       setRunButtons(true);
       guide(null); document.body.classList.remove('trunning');     /* the done / wrong marks stay until the next test */
       $('tStop').disabled = true;
@@ -3002,7 +3420,8 @@
     /* no data at all: one clear message instead of every test failing */
     if (await nextFrames(() => true, { timeout: 2000 }) !== true) {
       $('tAutoStatus').textContent = 'not started: no data';
-      say('No data from the board', 'Click Connect and pick the board\'s COM port. Close sensor_monitor.cmd or any other program using that port first.');
+      say('No data from the board', 'Click Connect and pick the board\'s COM port. Only one program can have it open: quit Manus Core ' +
+          '(its PressureService opens the glove port by itself) and sensor_monitor.cmd first.');
       return;
     }
     const diag = await nextFrames(() => true, { src: 'diag', timeout: 1500 }) === true;
@@ -3091,6 +3510,7 @@
     setAutoBadge(t.id, null);                               /* loadResults fills in the last status */
   }
   $('tRunAuto').addEventListener('click', runAuto);
+  renderTestGlove();
   /* sections 2 and 3: cards */
   for (const t of TESTS.filter(x => x.group !== 'auto')) {
     const card = document.createElement('div'); card.className = 'tcard';
@@ -3108,12 +3528,75 @@
     card.append(name, plan, line('Do', t.todo, 'tdo'), line('Checks', t.checks, 'tchk'), btn);
     $(t.group === 'long' ? 'tLongList' : 'tList').append(card);
   }
-  $('tCfg').textContent = 'Firmware settings not read yet: a build with OUTPUT_DIAG 1 sends them (#c line, once per second). ' +
-    'Until then the Settings below hold the app_config.h defaults.';
+  $('tCfg').textContent = 'Firmware settings not read yet: click Read settings from app_config.h. ' +
+    'Until then the Settings below hold the defaults, which may not match your build.';
+
+  /* ---------- settings files: app_config.h (firmware settings) and Manus Core's PressureService json (hand side) ----------
+     Picked once; the handles are kept in IndexedDB; the files are re-read every 2 s and applied when they change. */
+  const cfgFiles = { h: null, json: null, mod: { h: 0, json: 0 } };
+  async function readCfgFiles(force) {
+    const notes = [];
+    for (const kind of ['h', 'json']) {
+      const fh = cfgFiles[kind];
+      if (fh === null) continue;
+      try {
+        if (await fh.queryPermission({ mode: 'read' }) !== 'granted') { notes.push(`click "Allow" to read ${fh.name} again`); continue; }
+        const f = await fh.getFile();
+        if (force !== true && f.lastModified === cfgFiles.mod[kind]) { notes.push(`${f.name} ✓`); continue; }
+        cfgFiles.mod[kind] = f.lastModified;
+        const text = await f.text(), when = new Date(f.lastModified).toLocaleTimeString();
+        if (kind === 'h') {
+          const c = parseAppConfig(text);
+          if (c.GLOVE_WIRING_CASE === undefined || c.OUTPUT_SENSITIVITY === undefined) { notes.push(`${f.name}: no GLOVE_WIRING_CASE / OUTPUT_SENSITIVITY, not app_config.h?`); continue; }
+          fileCfg = c; fileCfgInfo = `${f.name} (saved ${when})`;
+          applyConfig();
+          notes.push(`${f.name} ✓ read ${new Date().toLocaleTimeString()}`);
+        } else {
+          const j = JSON.parse(text), side = String(j.textStreamSide || '').toLowerCase();
+          if (side === 'left' || side === 'right') buildGlove(side);           /* both glove pictures follow Manus Core's side */
+          let n = `${f.name} ✓ ${side || '?'} hand`;
+          if (j.enabled && j.autoDetect) n += ' · NOTE: Manus Core\'s PressureService opens the glove\'s COM port itself (autoDetect): quit Core, or set "enabled": false, before Connect here';
+          notes.push(n);
+        }
+      } catch (e) { notes.push(`${fh.name}: ${e.message}`); }
+    }
+    if (notes.length) $('tCfgFile').textContent = notes.join(' · ');
+    const needAllow = notes.some(n => n.startsWith('click "Allow"'));
+    $('tCfgPick').textContent = needAllow ? 'Allow reading the settings files' : (cfgFiles.h || cfgFiles.json) ? 'Change settings files' : 'Read settings from app_config.h';
+  }
+  if ('showOpenFilePicker' in window) {
+    $('tCfgPick').addEventListener('click', async () => {
+      try {
+        const handles = [cfgFiles.h, cfgFiles.json].filter(Boolean);
+        if (handles.length && (await Promise.all(handles.map(h => h.queryPermission({ mode: 'read' })))).some(p => p !== 'granted')) {
+          for (const h of handles) await h.requestPermission({ mode: 'read' });
+          await readCfgFiles(true); return;
+        }
+        const picked = await window.showOpenFilePicker({ id: 'pv-cfg', multiple: true,
+          types: [{ description: 'app_config.h, ManusCore.PressureService.json', accept: { 'text/plain': ['.h', '.json'] } }] });
+        for (const h of picked) {
+          const kind = h.name.toLowerCase().endsWith('.json') ? 'json' : 'h';
+          cfgFiles[kind] = h; cfgFiles.mod[kind] = 0;
+          idbKV('readwrite', st => st.put(h, `cfg_${kind}`)).catch(() => {});      /* remember it; never wait on it */
+        }
+        await readCfgFiles(true);
+      } catch (e) { if (e.name !== 'AbortError') $('tCfgFile').textContent = `Could not read: ${e.message}`; }
+    });
+    (async () => {
+      for (const kind of ['h', 'json']) {
+        try { const h = await withTimeout(idbKV('readonly', st => st.get(`cfg_${kind}`)), 1500); if (h) cfgFiles[kind] = h; } catch (e) {}
+      }
+      await readCfgFiles(true);
+      setInterval(() => readCfgFiles(false), 2000);
+    })();
+  } else {
+    $('tCfgPick').hidden = true;
+    $('tCfgFile').textContent = 'This browser cannot read files by itself (use Chrome or Edge): set the Settings by hand.';
+  }
   $('tStop').addEventListener('click', () => { if (abortCtl) abortCtl.abort(); });
   $('tSkip').addEventListener('click', () => { skipReq = true; });
 
-  const SETTING_IDS = ['tFw', 'tSens', 'tThr', 'tHard', 'tDb', 'tQuiet', 'tBand', 'tCmp', 'tPad', 'tFrames', 'tMinutes', 'tHoldS', 'tOn', 'tOff', 'tCycles'];
+  const SETTING_IDS = ['tFw', 'tSens', 'tThr', 'tHard', 'tDb', 'tQuiet', 'tBand', 'tCmp', 'tPad', 'tFrames', 'tShowR', 'tMinutes', 'tHoldS', 'tOn', 'tOff', 'tCycles'];
   function saveSettings() {
     try { localStorage.setItem('pv_tests', JSON.stringify(Object.fromEntries(SETTING_IDS.map(id => [id, $(id).value])))); } catch (e) {}
   }
@@ -3122,6 +3605,42 @@
     SETTING_IDS.forEach(id => { if (saved[id] !== undefined) $(id).value = saved[id]; });
   } catch (e) {}
   SETTING_IDS.forEach(id => $(id).addEventListener('change', saveSettings));
+
+  /* ---------- board sensitivity: "sens full|medium|light" (command.c) ---------- */
+  /* The board starts at OUTPUT_SENSITIVITY after a reset; a level picked here is sent again on every Connect. */
+  const SENS_DEFINE = { full: 'SENS_LEVEL_FULL', medium: 'SENS_LEVEL_MEDIUM', light: 'SENS_LEVEL_LIGHT' };
+  const SENS_DEFAULT = { full: 0, medium: 2, light: 4 };     /* app_config.h, when it was not read */
+  function sensButtons() {
+    return [...document.querySelectorAll('#sensSeg button')];
+  }
+  function sensLevel(name) {
+    const v = fwCfg && fwCfg[SENS_DEFINE[name]];
+    return v !== undefined && v !== null ? +v : SENS_DEFAULT[name];
+  }
+  function showSens() {                      /* highlight the level the Tests tab computes with */
+    const cur = +$('tSens').value;
+    sensButtons().forEach(b => b.setAttribute('aria-pressed',
+      String(sensPick !== null ? b.dataset.sens === sensPick : sensLevel(b.dataset.sens) === cur)));
+  }
+  function setSensEnabled(on) {
+    sensButtons().forEach(b => { b.disabled = on === false; });
+  }
+  async function setSens(name) {
+    try { await sendCmd('sens ' + name); }
+    catch (e) { setStatus('Sensitivity not sent: ' + e.message, 'err'); return; }
+    sensPick = name;
+    $('tSens').value = String(sensLevel(name));
+    saveSettings();
+    showSens();
+    setStatus(`Connected · sensitivity ${name}`, 'on');
+  }
+  function sensOnConnect() {
+    setSensEnabled(true);
+    if (sensPick !== null) setSens(sensPick);
+  }
+  sensButtons().forEach(b => b.addEventListener('click', () => setSens(b.dataset.sens)));
+  $('tSens').addEventListener('change', showSens);
+  showSens();
   const preset = (on, off, n) => { $('tOn').value = on; $('tOff').value = off; $('tCycles').value = n; saveSettings(); };
   $('tPreCyc').addEventListener('click', () => preset(5, 25, 10));      /* B3.10: 10 × 5 s on / 25 s off */
   $('tPreCreep').addEventListener('click', () => preset(300, 30, 1));   /* B3.5: hold 5 min */
@@ -3145,7 +3664,7 @@
           showDir(); await saveToFolder(null); return;
         }
         resDir = await window.showDirectoryPicker({ id: 'pv-results', mode: 'readwrite' });
-        try { await idbKV('readwrite', st => st.put(resDir, 'resdir')); } catch (e) {}
+        idbKV('readwrite', st => st.put(resDir, 'resdir')).catch(() => {});      /* remember it; never wait on it */
         showDir(); await saveToFolder(null);
       } catch (e) {
         if (e.name !== 'AbortError') $('tDirStatus').textContent = `Folder not set: ${e.message}`;

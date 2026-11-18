@@ -1,11 +1,14 @@
 #include "ranging.h"
 #include "sense.h"
+#include "command.h"
 
 #define STEP_CLIP SENSE_STEP_FULL                  /* PGA at its 0.1 V floor (~1924 LSB): TIA may be saturated */
 #define STEP_HIGH (1700U * SENSE_COUNTS_PER_LSB)   /* above this: one scale down */
 #define STEP_LOW  (1500U * SENSE_COUNTS_PER_LSB)   /* one scale up only if the largest step stays below this */
 
 _Static_assert(OUTPUT_SENSITIVITY < SENSE_DAC_SCALES, "OUTPUT_SENSITIVITY must be 0..4");
+_Static_assert(SENS_LEVEL_FULL < SENSE_DAC_SCALES && SENS_LEVEL_MEDIUM < SENSE_DAC_SCALES && SENS_LEVEL_LIGHT < SENSE_DAC_SCALES,
+               "SENS_LEVEL_FULL/MEDIUM/LIGHT must be 0..4");
 _Static_assert(RANGING_PER_ROW == 0 || RANGING_PER_ROW == 1, "RANGING_PER_ROW must be 0 or 1");
 
 static uint16_t row_max_step(const scan_frame_t *f, uint8_t k)   /* largest step of row k over its 4 TIAs */
@@ -46,7 +49,7 @@ void ranging_next_scales(const scan_frame_t *f, uint8_t next[SCAN_ROWS])
     {
         for (uint8_t k = 0; k < SCAN_ROWS; k++)
         {
-            next[k] = OUTPUT_SENSITIVITY;
+            next[k] = command_sensitivity();     /* ranging off: the DAC follows the host's level */
         }
         return;
     }

@@ -18,6 +18,8 @@ typedef struct
 } scan_frame_t;
 
 void scan_start(void);              /* starts TIM6 Triggers frame steps */
+void scan_stop(void);               /* pause; scan_start() restarts with a fresh frame */
+uint16_t scan_read_delay_us(void);  /* time from a step's switch to its reading, us */
 bool scan_frame_ready(void);
 void scan_take(scan_frame_t *out);  /* copy the last finished frame */
 
