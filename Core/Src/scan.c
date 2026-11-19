@@ -3,6 +3,7 @@
 #include "mux.h"
 #include "sense.h"
 #include "ranging.h"
+#include "command.h"
 
 #define SETTLE_US 300U                              /* minimum TIA settle time per step */
 #define CONV_US   316U                              /* one ADC reading: 128 x (92.5 + 12.5) cycles at 42.5 MHz */
@@ -34,6 +35,12 @@ static void select_step(uint8_t s)
     }
 }
 
+static void start_frame(scan_frame_t *f)            /* frame boundary: the host's level, PGA gain to match, for the whole frame */
+{
+    f->sens = command_sensitivity();
+    sense_set_light(f->sens == SENS_LEVEL_LIGHT);
+}
+
 static uint16_t *step_dest(scan_frame_t *f, uint8_t s)
 {
     if (s < SCAN_ROWS)
@@ -56,6 +63,7 @@ static void scan_tick(void)                         /* runs every TIM6 tick whic
         ready = true;
         fill = !fill;
         step = 0;
+        start_frame(&buffer[fill]);                 /* before row 0 is selected: it settles with the new gain */
     }
 
     select_step(step);                               /* select next step for the upcoming tick */
@@ -64,7 +72,8 @@ static void scan_tick(void)                         /* runs every TIM6 tick whic
 void scan_start(void)
 {
     step = 0;
-    select_step(0);                                 
+    start_frame(&buffer[fill]);
+    select_step(0);
     __HAL_TIM_SET_AUTORELOAD(&htim6, STEP_US - 1U);
     HAL_TIM_Base_Start_IT(&htim6);
 }

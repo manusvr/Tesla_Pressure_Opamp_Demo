@@ -17,7 +17,7 @@ static bool     started = false;
 static uint32_t quiet_frames[GROUP_COUNT];           /* frames the group stayed at rest */
 static uint32_t frames_since_hard[GROUP_COUNT];      /* frames since the group's last hard press */
 
-void tare_apply(uint32_t value[TAXEL_COUNT])
+void tare_apply(uint32_t value[TAXEL_COUNT], uint32_t band)     /* band: rest window, output counts at this level */
 {
     if (started == false)                           /* start-up: first frame is the zero point */
     {
@@ -59,8 +59,8 @@ void tare_apply(uint32_t value[TAXEL_COUNT])
         {
             window_ref[i] = value[i];
         }
-        else if (value[i] > window_ref[i] + TARE_STABLE_BAND ||
-                 value[i] + TARE_STABLE_BAND < window_ref[i])   /* still moving: not at rest */
+        else if (value[i] > window_ref[i] + band ||
+                 value[i] + band < window_ref[i])               /* still moving: not at rest */
         {
             at_rest[g] = false;
         }

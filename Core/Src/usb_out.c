@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "usbd_cdc_if.h"
 #include "app_config.h"
@@ -13,8 +14,43 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
 #define DIAG_NUMBERS (SCAN_ROWS + 2 * SCAN_CHANNELS + SCAN_ROWS * SCAN_CHANNELS + SENSE_DAC_SCALES)
 #define DIAG_CHARS   (2 + 11 + 6 * DIAG_NUMBERS + 2)            /* "#d" + " <frame>" + " 16380" per number + "\r\n" */
 
-static char cdc_tx_buf[VALUES_CHARS + (OUTPUT_DIAG ? DIAG_CHARS : 0) + 1] = {0};
+/* "#c NAME=value ... BUILD=date_time": the app_config.h settings compiled into this image, once per second (~450 bytes/s,
+   also with OUTPUT_DIAG 0), so the visualizer shows what is flashed, not what is in the file on disk.
+   Other readers of the USB line skip lines that start with '#'. */
+#define STR_(x) #x
+#define STR(x)  STR_(x)
+static const char cfg_line[] =
+  "#c GLOVE_WIRING_CASE=" STR(GLOVE_WIRING_CASE) " OUTPUT_SENSITIVITY=" STR(OUTPUT_SENSITIVITY)
+  " SENS_LEVEL_FULL=" STR(SENS_LEVEL_FULL) " SENS_LEVEL_MEDIUM=" STR(SENS_LEVEL_MEDIUM) " SENS_LEVEL_LIGHT=" STR(SENS_LEVEL_LIGHT)
+  " PGA_GAIN=" STR(PGA_GAIN) " PGA_GAIN_LIGHT=" STR(PGA_GAIN_LIGHT) " SCAN_FRAMERATE=" STR(SCAN_FRAMERATE)
+  " RANGING_ENABLE=" STR(RANGING_ENABLE) " RANGING_PER_ROW=" STR(RANGING_PER_ROW)
+  " TARE_ENABLE=" STR(TARE_ENABLE) " TARE_PER_TAXEL=" STR(TARE_PER_TAXEL) " TARE_QUIET_LEVEL=" STR(TARE_QUIET_LEVEL)
+  " TARE_STABLE_BAND=" STR(TARE_STABLE_BAND) " TARE_STABLE_BAND_LIGHT=" STR(TARE_STABLE_BAND_LIGHT) " TARE_QUIET_MS=" STR(TARE_QUIET_MS) " TARE_HARD_LEVEL=" STR(TARE_HARD_LEVEL)
+  " TARE_COOLDOWN_MS=" STR(TARE_COOLDOWN_MS) " DEADBAND_ENABLE=" STR(DEADBAND_ENABLE) " DEADBAND_LEVELS=" STR(DEADBAND_SENS0) "/" STR(DEADBAND_SENS1)
+  "/" STR(DEADBAND_SENS2) "/" STR(DEADBAND_SENS3) "/" STR(DEADBAND_SENS4)
+  " CAL_SCALE_ENABLE=" STR(CAL_SCALE_ENABLE) " OUTPUT_DIAG=" STR(OUTPUT_DIAG) " SETTLE_TEST=" STR(SETTLE_TEST)
+  " BUILD=" __DATE__ "_" __TIME__ "\r\n";                     /* the spaces in __DATE__ become '_' when sent */
+#define CFG_CHARS (sizeof(cfg_line) - 1U)
+
+static char cdc_tx_buf[VALUES_CHARS + (OUTPUT_DIAG ? DIAG_CHARS : 0) + CFG_CHARS + 1] = {0};
 static uint32_t frame_count = 0;                                /* every frame, also the dropped ones */
+static bool cfg_due = true;                                     /* send "#c" with the next line that goes out */
+
+/* append the "#c" line; the spaces inside the BUILD date become '_', so every setting stays one word */
+static bool append_cfg(size_t *idx)
+{
+  const size_t build_at = (size_t)(strstr(cfg_line, " BUILD=") - cfg_line) + 1U;
+  if (sizeof(cdc_tx_buf) - *idx <= CFG_CHARS)
+  {
+    return false;
+  }
+  for (size_t i = 0; i < CFG_CHARS; i++)
+  {
+    cdc_tx_buf[*idx + i] = (i > build_at && cfg_line[i] == ' ') ? '_' : cfg_line[i];
+  }
+  *idx += CFG_CHARS;
+  return true;
+}
 
 /* append one formatted number; false when it does not fit */
 static bool put(size_t *idx, const char *fmt, unsigned v)
@@ -61,6 +97,10 @@ static bool append_diag(const scan_frame_t *f, size_t *idx)
 void output_sensor_data(const uint16_t sensor_values[TAXEL_COUNT], const scan_frame_t *f)
 {
   frame_count++;
+  if (frame_count % SCAN_FRAMERATE == 0U)
+  {
+    cfg_due = true;                                             /* once per second */
+  }
 
   /* drop this frame while no host is connected or the previous line is still being sent:
      CDC_Transmit_FS does not copy cdc_tx_buf */
@@ -93,6 +133,10 @@ void output_sensor_data(const uint16_t sensor_values[TAXEL_COUNT], const scan_fr
   if (OUTPUT_DIAG && append_diag(f, &idx_char) == false)
   {
     return;
+  }
+  if (cfg_due && append_cfg(&idx_char))
+  {
+    cfg_due = false;
   }
 
   CDC_Transmit_FS((uint8_t *)cdc_tx_buf, (uint16_t)idx_char);

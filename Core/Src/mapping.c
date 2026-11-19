@@ -4,7 +4,11 @@
 #include "tare.h"
 #include "command.h"
 
-_Static_assert(DEADBAND_LEVEL < TARE_QUIET_LEVEL, "DEADBAND_LEVEL must be below TARE_QUIET_LEVEL");
+_Static_assert(DEADBAND_SENS0 < TARE_QUIET_LEVEL && DEADBAND_SENS1 < TARE_QUIET_LEVEL && DEADBAND_SENS2 < TARE_QUIET_LEVEL &&
+               DEADBAND_SENS3 < TARE_QUIET_LEVEL && DEADBAND_SENS4 < TARE_QUIET_LEVEL, "every DEADBAND_SENSx must be below TARE_QUIET_LEVEL");
+
+/* deadband per output sensitivity 0..4 (app_config.h) */
+static const uint8_t deadband[SENSE_DAC_SCALES] = { DEADBAND_SENS0, DEADBAND_SENS1, DEADBAND_SENS2, DEADBAND_SENS3, DEADBAND_SENS4 };
 
 typedef struct
 {
@@ -145,11 +149,11 @@ void mapping_frame_to_taxels(const scan_frame_t *f, uint16_t out[TAXEL_COUNT])
 {
     uint32_t value[TAXEL_COUNT];
     static uint8_t last_sens = OUTPUT_SENSITIVITY;
-    uint8_t sens = command_sensitivity();                        /* read once: one level for the whole frame */
+    uint8_t sens = f->sens;                                      /* the level (and PGA gain) this frame was scanned at */
 
-    if (TARE_ENABLE && sens != last_sens)                        /* zero points to the new level: no jump */
+    if (TARE_ENABLE && sens != last_sens)                        /* zero points to the new level and gain: no jump */
     {
-        tare_rescale(sense_drive(sens), sense_drive(last_sens));
+        tare_rescale((uint32_t)sense_drive(sens) * sense_gain(sens), (uint32_t)sense_drive(last_sens) * sense_gain(last_sens));
     }
     last_sens = sens;
 
@@ -166,12 +170,12 @@ void mapping_frame_to_taxels(const scan_frame_t *f, uint16_t out[TAXEL_COUNT])
 
     if (TARE_ENABLE)                                              /* before the cap, so a tared pad still reaches 4095 */
     {
-        tare_apply(value);
+        tare_apply(value, (sens == SENS_LEVEL_LIGHT) ? TARE_STABLE_BAND_LIGHT : TARE_STABLE_BAND);
     }
 
     for (uint8_t i = 0; i < TAXEL_COUNT; i++)
     {
-        if (DEADBAND_ENABLE && value[i] <= DEADBAND_LEVEL)        /* noise at rest: send 0 */
+        if (DEADBAND_ENABLE && value[i] <= deadband[sens])        /* noise at rest: send 0; sens = the level of this frame */
         {
             value[i] = 0;
         }
