@@ -20,7 +20,7 @@
  *        3      |    558   |   0.450 V
  *        4      |    252   |   0.203 V
  */
-#define OUTPUT_SENSITIVITY  0       /* start-up: full (PGA_GAIN); light only after "sens light" from the host */
+#define OUTPUT_SENSITIVITY  4       /* start-up: full (PGA_GAIN); light only after "sens light" from the host */
 #define SENS_LEVEL_FULL     0       /* "sens full":   full range, a 60 N press stays below 4095 */
 #define SENS_LEVEL_MEDIUM   2       /* "sens medium": ~20 N reaches 4095 */
 #define SENS_LEVEL_LIGHT    4       /* "sens light":  most sensitive, ~5-10 N reaches 4095 */
@@ -48,6 +48,18 @@
 #define DEADBAND_SENS3      8
 #define DEADBAND_SENS4      10     /* "sens light" */
 
+/* Filter chain (19 Nov ladder sweep, tools/results/2026-11-19_ladder): runs before the tare and the deadband, at every level.
+ * Light mode, untouched pads: deadband needed 26 -> ~2 output counts; a pressed pad's twitch ~10x lower.
+ * Delay: a 300-count press reaches 90 % after ~17 ms, a 30-count touch after ~58 ms.
+ * With it on, DEADBAND_SENS4 ~3 is enough instead of 10. */
+#define FILTER_ENABLE         0      /* at start-up, 1: on, 0: off (all steps below); the host can switch it: "filter on" / "filter off" */
+#define FILTER_REJECT_8192    1      /* a reading of exactly 8192 (PGA input open, TIA 2 fault) keeps the previous reading */
+#define FILTER_NULL_AVG       8      /* null = mean of the last N frames per TIA, 1 = off; restarts when the level changes */
+#define FILTER_EURO           1      /* adaptive low-pass per taxel (1-euro filter) */
+#define FILTER_EURO_MIN_HZ    2.0    /* cutoff at rest: lower = calmer but slower */
+#define FILTER_EURO_BETA      0.01   /* cutoff rises by this x speed (output counts/s): a fast press passes almost unfiltered */
+#define FILTER_EURO_DCUT_HZ   1.0    /* smoothing of the speed estimate */
+
 /* PGA gain of the 4 amplifier channels (OPAMP1/2/4/6 in inverting PGA mode): 1, 3 or 7.
  * Higher = a light touch gives more ADC counts while the ADC noise stays the same, and the output is that much
  * more sensitive (a lower OUTPUT_SENSITIVITY gives the old range). A hard press reaches the PGA limit sooner: ranging
@@ -66,12 +78,12 @@
 /* Diagnostic line after every values line, for the Tests tab of tools/pressure_visualizer.html:
  * "#d" + frame counter, DAC scale per row, null and CAL per TIA, raw per cell, drive per scale (~300 bytes).
  * Other readers of the USB line must skip lines that start with '#'. */
-#define OUTPUT_DIAG         0      /* 1: on, 0: off */
+#define OUTPUT_DIAG         1      /* 1: on, 0: off */
 
 /* Settling capture for the Tests tab (testplan A3.7, B1.6, B1.7): on "settle" from the host the scan pauses
  * ~10 s and "#t" lines give the TIA error (reading - settled reference) against the delay after each switch.
  * Does nothing until asked. */
-#define SETTLE_TEST         0      /* 1: on, 0: off */
+#define SETTLE_TEST         1     /* 1: on, 0: off */
 
 /* Glove wiring case (hardware plan section 5): how the Loomia breakout is plugged into P2.
  * The taxel order of the output is the same in every case (taxel 0 = A1 ... 28 = H8).
@@ -80,6 +92,6 @@
  *   3: ROW_0..8 = 1..9, column pins 0..8 = A..I
  *   4: ROW_0..8 = 9..1, column pins 0..8 = I..A
  * Find it once: press C3, then G7; only the case where both light up their own taxel is right. */
-#define GLOVE_WIRING_CASE   1
+#define GLOVE_WIRING_CASE   2
 
 #endif /* APP_CONFIG_H */

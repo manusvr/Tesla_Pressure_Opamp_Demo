@@ -2,8 +2,10 @@
 #define COMMAND_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
-void command_receive(const uint8_t *buf, uint32_t len);  /* from CDC_Receive_FS: "settle ...", "sens full|medium|light" */
+void command_receive(const uint8_t *buf, uint32_t len);  /* from CDC_Receive_FS: "settle ...", "sens full|medium|light", "filter on|off" */
 uint8_t command_sensitivity(void);                        /* output sensitivity in use, 0..4 */
+bool command_filter(void);                                /* filter chain in use (FILTER_ENABLE at start-up) */
 
 #endif /* COMMAND_H */

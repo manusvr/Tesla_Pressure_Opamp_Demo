@@ -7,6 +7,7 @@
 #include "settle.h"
 
 static volatile uint8_t sensitivity = OUTPUT_SENSITIVITY;    /* start-up level, the host can change it */
+static volatile bool filter_on = (FILTER_ENABLE != 0);       /* start-up filter state, the host can change it */
 
 static bool starts_with(const uint8_t *buf, uint32_t len, const char *word)
 {
@@ -30,9 +31,22 @@ void command_receive(const uint8_t *buf, uint32_t len)      /* USB interrupt: on
     {
         sensitivity = SENS_LEVEL_LIGHT;
     }
+    else if (starts_with(buf, len, "filter on"))
+    {
+        filter_on = true;
+    }
+    else if (starts_with(buf, len, "filter off"))
+    {
+        filter_on = false;
+    }
 }
 
 uint8_t command_sensitivity(void)
 {
     return sensitivity;
+}
+
+bool command_filter(void)
+{
+    return filter_on;
 }
