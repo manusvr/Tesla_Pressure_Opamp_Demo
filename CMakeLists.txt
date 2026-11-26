@@ -54,6 +54,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/tare.c
     Core/Src/usb_out.c
     Core/Src/command.c
+    Core/Src/protocol.c
 )
 
 # Add include paths

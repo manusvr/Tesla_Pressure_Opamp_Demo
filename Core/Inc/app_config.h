@@ -20,7 +20,7 @@
  *        3      |    558   |   0.450 V
  *        4      |    252   |   0.203 V
  */
-#define OUTPUT_SENSITIVITY  4       /* start-up: full (PGA_GAIN); light only after "sens light" from the host */
+#define OUTPUT_SENSITIVITY  0       /* start-up: full (PGA_GAIN); light only after "sens light" from the host */
 #define SENS_LEVEL_FULL     0       /* "sens full":   full range, a 60 N press stays below 4095 */
 #define SENS_LEVEL_MEDIUM   2       /* "sens medium": ~20 N reaches 4095 */
 #define SENS_LEVEL_LIGHT    4       /* "sens light":  most sensitive, ~5-10 N reaches 4095 */
@@ -52,7 +52,7 @@
  * Light mode, untouched pads: deadband needed 26 -> ~2 output counts; a pressed pad's twitch ~10x lower.
  * Delay: a 300-count press reaches 90 % after ~17 ms, a 30-count touch after ~58 ms.
  * With it on, DEADBAND_SENS4 ~3 is enough instead of 10. */
-#define FILTER_ENABLE         0      /* at start-up, 1: on, 0: off (all steps below); the host can switch it: "filter on" / "filter off" */
+#define FILTER_ENABLE         1      /* at start-up, 1: on, 0: off (all steps below); the host can switch it: "filter on" / "filter off" */
 #define FILTER_REJECT_8192    1      /* a reading of exactly 8192 (PGA input open, TIA 2 fault) keeps the previous reading */
 #define FILTER_NULL_AVG       8      /* null = mean of the last N frames per TIA, 1 = off; restarts when the level changes */
 #define FILTER_EURO           1      /* adaptive low-pass per taxel (1-euro filter) */
@@ -68,7 +68,7 @@
  * PGA_GAIN_LIGHT is used while the board runs at SENS_LEVEL_LIGHT ("sens light", and at start-up when OUTPUT_SENSITIVITY
  * is that level), PGA_GAIN at every other level, so full and medium keep their range for hard presses.
  * The gain switches at a frame boundary; the start-up CAL measurement measures the real ratio, so a switch gives no jump. */
-#define PGA_GAIN            1      /* full and medium */
+#define PGA_GAIN            3      /* full and medium */
 #define PGA_GAIN_LIGHT      7      /* "sens light" */
 
 /* CAL scale factors: at start-up measure the real drive of every DAC scale
@@ -78,12 +78,12 @@
 /* Diagnostic line after every values line, for the Tests tab of tools/pressure_visualizer.html:
  * "#d" + frame counter, DAC scale per row, null and CAL per TIA, raw per cell, drive per scale (~300 bytes).
  * Other readers of the USB line must skip lines that start with '#'. */
-#define OUTPUT_DIAG         1      /* 1: on, 0: off */
+#define OUTPUT_DIAG         0      /* 1: on, 0: off */
 
 /* Settling capture for the Tests tab (testplan A3.7, B1.6, B1.7): on "settle" from the host the scan pauses
  * ~10 s and "#t" lines give the TIA error (reading - settled reference) against the delay after each switch.
  * Does nothing until asked. */
-#define SETTLE_TEST         1     /* 1: on, 0: off */
+#define SETTLE_TEST         0     /* 1: on, 0: off */
 
 /* Glove wiring case (hardware plan section 5): how the Loomia breakout is plugged into P2.
  * The taxel order of the output is the same in every case (taxel 0 = A1 ... 28 = H8).
@@ -92,6 +92,14 @@
  *   3: ROW_0..8 = 1..9, column pins 0..8 = A..I
  *   4: ROW_0..8 = 9..1, column pins 0..8 = I..A
  * Find it once: press C3, then G7; only the case where both light up their own taxel is right. */
-#define GLOVE_WIRING_CASE   2
+#define GLOVE_WIRING_CASE   1
+
+/* USB output protocol.
+ *   0: text lines (values + "#d" 7 "#c"), for tools/pressure_visualizer.html; MANUS Core reads it too, but takes
+ *      the side from its own textStreamSide setting.
+ *   1: framed protocol of MANUS Core (PROTOCOL.md): the board reports GLOVE_SIDE itself. No text lines, no "#d" / "#c";
+ *      Core sets the sensitivity with its Sensitivity frame (0x14) instead of the "sens" lines. */
+#define OUTPUT_PROTOCOL     1
+#define GLOVE_SIDE          2      /* framed only: 1 left, 2 right (0 = unknown: Core drops the data) */
 
 #endif /* APP_CONFIG_H */

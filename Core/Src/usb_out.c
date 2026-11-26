@@ -7,11 +7,13 @@
 #include "usbd_cdc_if.h"
 #include "app_config.h"
 #include "sense.h"
+#include "protocol.h"
+#include "command.h"
 
 extern USBD_HandleTypeDef hUsbDeviceFS;
 
 #define VALUES_CHARS (6 * TAXEL_COUNT + 2)                       /* "4095 " per taxel + "\r\n" */
-#define DIAG_NUMBERS (SCAN_ROWS + 2 * SCAN_CHANNELS + SCAN_ROWS * SCAN_CHANNELS + SENSE_DAC_SCALES)
+#define DIAG_NUMBERS (SCAN_ROWS + 2 * SCAN_CHANNELS + SCAN_ROWS * SCAN_CHANNELS + SENSE_DAC_SCALES + 3)
 #define DIAG_CHARS   (2 + 11 + 6 * DIAG_NUMBERS + 2)            /* "#d" + " <frame>" + " 16380" per number + "\r\n" */
 
 /* "#c NAME=value ... BUILD=date_time": the app_config.h settings compiled into this image, once per second (~450 bytes/s,
@@ -66,7 +68,9 @@ static bool put(size_t *idx, const char *fmt, unsigned v)
   return true;
 }
 
-/* "#d <frame> <scale row 0..8> <null TIA 0..3> <cal TIA 0..3> <raw row 0..8 x TIA 0..3> <drive 0..4>\r\n" */
+/* "#d <frame> <scale row 0..8> <null TIA 0..3> <cal TIA 0..3> <raw row 0..8 x TIA 0..3> <drive 0..4> <sens> <gain> <filter>\r\n"
+   sens: output sensitivity this frame was scanned at; gain: its PGA gain, 1024 = PGA_GAIN (light: measured);
+   filter: filter chain on (1) or off (0). The host needs sens / gain to put light-mode raw readings in the same units. */
 static bool append_diag(const scan_frame_t *f, size_t *idx)
 {
   bool ok = put(idx, "#d %u", (unsigned)frame_count);
@@ -93,11 +97,18 @@ static bool append_diag(const scan_frame_t *f, size_t *idx)
   {
     ok = put(idx, " %u", sense_drive(s));
   }
+  ok = ok && put(idx, " %u", f->sens) && put(idx, " %u", (unsigned)sense_gain(f->sens))
+          && put(idx, " %u", command_filter() ? 1U : 0U);
   return ok && put(idx, "\r\n", 0U);
 }
 
 void output_sensor_data(const uint16_t sensor_values[TAXEL_COUNT], const scan_frame_t *f)
 {
+  if (OUTPUT_PROTOCOL == 1)
+  {
+    protocol_send(sensor_values);                              /* framed: no text lines */
+    return;
+  }
   frame_count++;
   if (frame_count % SCAN_FRAMERATE == 0U)
   {
